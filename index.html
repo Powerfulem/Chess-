@@ -9,50 +9,43 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101626;--fg:#e8ecf7;--card:#1a2238;--line:#313c5a;--acc:#9aabff;--on:#101626;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#101626;--fg:#e8ecf7;--card:#1a2238;--line:#313c5a;--acc:#9aabff;--on:#101626;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Figtree,system-ui,sans-serif}
-main{max-width:980px;margin:auto;padding:20px 14px;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
-h1{width:100%;margin:0;font:700 34px Fraunces,Georgia,serif}
+main{max-width:1200px;margin:auto;padding:20px 14px;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+h1{width:100%;margin:0;font:700 40px Fraunces,Georgia,serif;color:var(--acc);letter-spacing:-.01em}
 .col{flex:1 1 320px;min-width:0;background:var(--card);border-radius:18px;padding:14px;box-shadow:0 8px 30px #17203322}
-.name{font-weight:600;font-size:17px;padding:6px 0 6px 20px}
+.name{font-weight:600;font-size:17px;background:var(--bg);border-radius:10px;padding:8px 12px;margin:6px 0 6px 20px}
 .wrap{display:flex;gap:6px}
 #bar{width:14px;background:#252b3d;display:flex;align-items:flex-end;border-radius:7px;overflow:hidden}
 #fill{width:100%;height:50%;background:#f7f7f2;transition:height .3s}
-.board{flex:1;display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;container-type:inline-size;border:4px solid #2b355c;border-radius:6px}
-.board div{display:grid;place-items:center;font-size:9.5cqw;line-height:1;aspect-ratio:1;position:relative;background:#eef0f6;color:#111}
-.board div.d{background:#7d8fc4}
+.board{flex:1;display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;container-type:inline-size;border:8px solid #4a2f1d;border-radius:10px;box-shadow:0 10px 24px #0005}
+.board div{display:grid;place-items:center;font-size:9.5cqw;line-height:1;aspect-ratio:1;position:relative;background:#f0d9b5;color:#111}
+.board div.d{background:#a9744f}
 .board div.last{box-shadow:inset 0 0 0 4px #e8ae12}
 .board div.best{box-shadow:inset 0 0 0 4px #13a36f}
+.board div small{position:absolute;left:2px;bottom:1px;font:600 2.3cqw Figtree,sans-serif;color:#2b1a0e}
+.board span:not(.badge){filter:drop-shadow(0 2px 1px #0006)}
 .board .badge{position:absolute;top:0;right:0;z-index:1;width:5.6cqw;height:5.6cqw;border-radius:50%;display:grid;place-items:center;font:700 3.2cqw system-ui;color:#fff;border:1px solid #fff}
 .w{color:#fff!important;text-shadow:0 0 2px #000,0 0 2px #000}
 textarea,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 textarea{width:100%;height:100px}button{cursor:pointer}button:focus-visible{outline:2px solid var(--acc)}
 #levels{display:flex;gap:6px;margin:8px 0}#levels button{flex:1}
 #levels button[aria-pressed=true],#go{background:var(--acc);color:var(--on);font-weight:600}#go{width:100%}
-#info{font-weight:600}#coach{white-space:pre-wrap;border-left:4px solid var(--acc);padding-left:10px;margin:8px 0}
+#info{font-weight:600;font-size:17px;margin:8px 0}#coach,#report{white-space:pre-wrap;border-left:4px solid var(--acc);padding-left:10px;margin:8px 0;line-height:1.65}
 #legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}#legend i{font-style:normal;font-weight:700;color:#fff;border-radius:9px;padding:0 5px;margin-right:4px}
 #moves{max-height:260px;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}
 #moves button{text-align:left;padding:5px 8px}#moves button.on{outline:2px solid var(--acc)}
 svg{width:100%;height:70px;background:#252b3d;display:block;border-radius:10px}
-main{max-width:1200px}
-h1{font-size:40px;color:var(--acc);letter-spacing:-.01em}
 #folder{flex:1 0 100%;background:var(--card);border-radius:18px;padding:12px;box-shadow:0 8px 30px #17203322}
 @media(min-width:1100px){#folder{flex:0 0 210px}}
 #folder summary{font:700 18px Fraunces,serif;cursor:pointer}
 #games{max-height:520px;overflow:auto}#games button{display:block;width:100%;text-align:left;margin-top:6px;font-size:13px}
-.name{background:var(--bg);border-radius:10px;padding:8px 12px;margin:6px 0 6px 20px}
-.board{border:8px solid #4a2f1d;border-radius:10px;box-shadow:0 10px 24px #0005}
-.board div{background:#f0d9b5}.board div.d{background:#a9744f}
-.board div small{position:absolute;left:2px;bottom:1px;font:600 2.3cqw Figtree,sans-serif;color:#2b1a0e}
-.board span:not(.badge){filter:drop-shadow(0 2px 1px #0006)}
-#info{font-size:17px;margin:8px 0}#coach,#report{line-height:1.65}
-#report{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;margin-top:10px}#report:empty{display:none}
+#report{white-space:normal;background:var(--bg);border-radius:12px;padding:12px;margin-top:10px}#report:empty{display:none}
 #sides{display:flex;gap:6px;margin-top:8px}#sides button{flex:1}#sides button[aria-pressed=true]{background:var(--acc);color:var(--on)}
 #tabs{flex:0 0 100%;display:flex;gap:8px;flex-wrap:wrap}#tabs button[aria-pressed=true]{background:var(--acc);color:var(--on);font-weight:600}
 [hidden]{display:none!important}
 .col>*{margin-bottom:12px}
 #acc{display:flex;gap:10px;flex-wrap:wrap}.card{flex:1 1 130px;background:var(--bg);border-radius:12px;padding:12px}
 .card h3{margin:0 0 8px;font-size:15px}.card p{margin:8px 0 0;font-size:13px}.card b{display:block;font:700 26px Fraunces,serif}
-#report{white-space:normal}#report h3{font:700 18px Fraunces,serif;margin:16px 0 6px;color:var(--acc)}#report h3:first-child{margin-top:0}#report p{margin:0 0 8px}
-#puzzles{flex:1 1 100%;max-width:560px;margin:auto;background:var(--card);border-radius:18px;padding:16px}
+#report h3{font:700 18px Fraunces,serif;margin:16px 0 6px;color:var(--acc)}#report h3:first-child{margin-top:0}#report p{margin:0 0 8px}
 #puzzles .board div{cursor:pointer}#puzzles p{font-weight:600;font-size:17px}#puzzles button{margin:0 6px 6px 0}
 .stage{position:relative}.stage svg{position:absolute;inset:0;height:100%;background:none;pointer-events:none;border-radius:0}
 .board .sel{box-shadow:inset 0 0 0 4px #13a36f}
@@ -177,7 +170,6 @@ function opening(i){
 }
 let level='',notes={},timer,sampler,names={w:'White',b:'Black'},run=0;
 document.querySelectorAll('#levels button').forEach(b=>b.onclick=()=>{level=b.textContent;document.querySelectorAll('#levels button').forEach(x=>x.setAttribute('aria-pressed',x===b));coach();report()});
-const AUD={Beginner:'a 100-999 rated beginner. Use plain words, explain any chess term, focus on hanging pieces, simple tactics and opening basics',Intermediate:'a 1000-1900 rated player. Name the tactics and positional ideas, give a short line',Expert:'a 2000-3000 rated player. Be technical and concise, with concrete variations, structure and plans'};
 const NAME={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
 function loose(fen,from){
   const c=new Chess(fen);
@@ -294,8 +286,6 @@ function list(){
     [...$('levels').children].find(x=>x.textContent===g.level).click();$('go').click()};$('games').append(b)});
   if(saved.length){const c=document.createElement('button');c.textContent='Clear saved games';let sure=false;c.onclick=()=>{if(!sure){sure=true;c.textContent='Select again to delete all';return}saved=[];store();list()};$('games').append(c)}
 }
-const STYLE={Beginner:'Very simple words, no notation-heavy lines, define any term such as pin or fork, short encouraging sentences.',Intermediate:'Normal chess vocabulary, short variations, concrete training ideas.',Expert:'Technical, dense, with variations, pawn structure, calculation depth and preparation.'};
-const reports={};
 function report(){
   if(!done||!side||!level)return;
   const mine=moves.map((m,i)=>({...m,i})).filter(m=>m.color===side);
@@ -580,7 +570,6 @@ const STATS={"Italian Game": [50, 4, 46], "Ruy Lopez": [51, 4, 45], "Scotch Game
 [["Italian Game", "Black plays ...Be7", "e4 e5 Nf3 Nc6 Bc4 Be7 d4 d6"], ["Ruy Lopez", "White trades on c6", "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 O-O f6"], ["Scotch Game", "White trades knights", "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 bxc6 e5 Qe7"], ["Vienna Game", "Black takes on f4", "e4 e5 Nc3 Nf6 f4 exf4 e5 Ng8"], ["Queen's Gambit", "Black plays ...c6", "d4 d5 c4 c6 Nf3 Nf6"], ["London System", "Black copies with ...Bf5", "d4 d5 Bf4 Bf5 e3 e6 c4"], ["Wayward Queen Attack", "Black plays ...d6", "e4 e5 Qh5 Nc6 Bc4 g6 Qf3 Qf6"], ["Sicilian Defense", "White plays 2.Nc3", "e4 c5 Nc3 Nc6 g3 g6"], ["French Defense", "White plays 3.Nc3", "e4 e6 d4 d5 Nc3 Bb4 e5 c5"], ["Caro-Kann Defense", "White trades on d5", "e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6"], ["King's Indian Defense", "White fianchettoes", "d4 Nf6 c4 g6 g3 Bg7 Bg2 O-O"], ["Catalan Opening", "Black takes on c4", "d4 Nf6 c4 e6 g3 d5 Bg2 dxc4 Nf3 a6"], ["Colle System", "Black plays ...Bf5", "d4 d5 Nf3 Nf6 e3 Bf5 Bd3 Bxd3 Qxd3"], ["Scandinavian Defense", "White pushes e5", "e4 d5 e5 Bf5 d4 e6"], ["Scandinavian Defense", "Black plays 2...Nf6", "e4 d5 exd5 Nf6 d4 Nxd5"], ["Alekhine's Defense", "White plays Nc3", "e4 Nf6 Nc3 d5 e5 Nfd7"], ["Nimzo-Indian Defense", "White plays Qc2", "d4 Nf6 c4 e6 Nc3 Bb4 Qc2 O-O a3 Bxc3+ Qxc3"], ["Slav Defense", "White trades on d5", "d4 d5 c4 c6 cxd5 cxd5 Nc3 Nf6"], ["Grünfeld Defense", "White plays Nf3 and Qb3", "d4 Nf6 c4 g6 Nc3 d5 Nf3 Bg7 Qb3 dxc4 Qxc4 O-O"], ["Dutch Defense", "White plays 2.Bg5", "d4 f5 Bg5 h6 Bh4 g5 Bg3 Nf6"], ["Réti Opening", "Black pushes ...d4", "Nf3 d5 c4 d4 g3 Nc6"], ["English Opening", "Black plays ...c5", "c4 c5 Nf3 Nc6 Nc3 g6"], ["Bird's Opening", "Black gambits with ...e5", "f4 e5 fxe5 d6 exd6 Bxd6 Nf3"], ["Larsen's Opening", "Black plays ...d5", "b3 d5 Bb2 c5 e3 Nc6"], ["Polish Opening", "Black plays ...d5", "b4 d5 Bb2 Bf5 e3 e6"], ["Modern and Pirc", "The Modern move order", "e4 g6 d4 Bg7 Nc3 d6"], ["Owen's Defense", "White plays Nc3", "e4 b6 d4 Bb7 Nc3 e6 Nf3 Bb4"], ["Nimzowitsch Defense", "White plays Nf3", "e4 Nc6 Nf3 d6 d4 Nf6"], ["St. George Defense", "White plays c4", "e4 a6 d4 b5 c4 Bb7"], ["King's Gambit", "Black declines", "e4 e5 f4 Bc5 Nf3 d6"], ["Evans Gambit", "Black declines", "e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bb6"], ["Smith-Morra Gambit", "Black declines", "e4 c5 d4 cxd4 c3 Nf6 e5 Nd5"], ["Danish Gambit", "Black returns a pawn", "e4 e5 d4 exd4 c3 d5 exd5 Qxd5"], ["Fried Liver Attack", "Black plays 5...Na5", "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5"], ["Stafford Gambit", "White declines 3.Nxe5", "e4 e5 Nf3 Nf6 Nc3 Nc6"], ["Englund Gambit", "White declines", "d4 e5 d5 Bc5"], ["Benko Gambit", "White declines", "d4 Nf6 c4 c5 d5 b5 Nf3 g6"], ["Budapest Gambit", "White plays Bf4", "d4 Nf6 c4 e5 dxe5 Ng4 Bf4 Nc6 Nf3 Bb4+"], ["Albin Countergambit", "The trap after 4.e3", "d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3"]].forEach(([n,k,m])=>{OPEN.find(o=>o[0]===n)[5]['What if: '+k]=m});
 const diff=n=>EASY.includes(n)?'Easy':HARD.includes(n)?'Hard':'Medium';
 const DIFF={Easy:'a short time to learn the ideas and theory',Medium:'real effort, with a fair amount of theory',Hard:'a long time, with many variations and lots of theory'};
-let otimer;const why={};
 function extras(n){
   const box=$('oinfo'),add=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;box.append(e);return e};
   box.children[0].after(Object.assign(document.createElement('p'),{textContent:`Difficulty: ${diff(n)}. Takes ${DIFF[diff(n)]}.`}));
@@ -746,7 +735,8 @@ function evalMaterial(g){
 function botBookMove(g,bot){
   const sd=g.turn()==='w'?'white':'black';
   const played=g.history().map(s=>s.replace(/[+#]/g,''));
-  const next=bot.openings[sd]
+  const lines=bot.openings?.[sd]||[];
+  const next=lines
     .flatMap(name=>BOT_BOOK[name]||[])
     .map(line=>line.split(' '))
     .filter(line=>line.length>played.length&&played.every((m,i)=>m===line[i]))
