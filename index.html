@@ -153,23 +153,46 @@ function opening(i){
 let level='',notes={},timer,sampler,names={w:'White',b:'Black'},run=0;
 document.querySelectorAll('#levels button').forEach(b=>b.onclick=()=>{level=b.textContent;document.querySelectorAll('#levels button').forEach(x=>x.setAttribute('aria-pressed',x===b));coach();report()});
 const AUD={Beginner:'a 100-999 rated beginner. Use plain words, explain any chess term, focus on hanging pieces, simple tactics and opening basics',Intermediate:'a 1000-1900 rated player. Name the tactics and positional ideas, give a short line',Expert:'a 2000-3000 rated player. Be technical and concise, with concrete variations, structure and plans'};
+const NAME={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+function loose(fen,from){
+  const c=new Chess(fen);
+  return c.moves({verbose:true}).filter(x=>x.captured&&(!from||x.from===from)&&(V[x.captured]>V[x.piece]||!recaptured(c,x))).sort((a,b)=>V[b.captured]-V[a.captured])[0];
+}
+function describe(fen,move){
+  const c=new Chess(fen),m=c.move(move),out=[];
+  if(!m)return'';
+  if(c.in_checkmate())return'It is checkmate.';
+  if(/[kq]/.test(m.flags))out.push('It castles, making the king safer and bringing a rook into play.');
+  if(m.captured)out.push(`It captures a ${NAME[m.captured]}.`);
+  if(m.promotion)out.push(`It promotes to a ${NAME[m.promotion]}.`);
+  if(c.in_check())out.push('It gives check.');
+  if(isFork(fen,m))out.push('It makes a fork, attacking two targets at once.');
+  else if(!c.in_check()){
+    const next=swap(c.fen()),t=loose(next,m.to);
+    if(mates(new Chess(next)).length)out.push('It threatens checkmate.');
+    else if(t)out.push(`It threatens the ${NAME[t.captured]} on ${t.to}.`);
+  }
+  const home=m.color==='w'?'1':'8',early=+fen.split(' ')[5]<=10;
+  if('nb'.includes(m.piece)&&m.from[1]===home)out.push(`It develops a ${NAME[m.piece]}.`);
+  if(m.piece==='p'&&/[de][45]/.test(m.to))out.push('It fights for the centre.');
+  if(m.piece==='q'&&early&&!m.captured)out.push('An early queen move can let the opponent gain time by attacking it.');
+  const mate=mates(c),h=loose(c.fen());
+  if(mate.length)out.push(`Warning: it allows checkmate with ${mate[0]}.`);
+  else if(h&&!(h.to===m.to&&V[m.captured]>=V[h.captured]))out.push(`Warning: the ${NAME[h.captured]} on ${h.to} can be won with ${h.san}.`);
+  return out.join(' ')||`It repositions the ${NAME[m.piece]} to ${m.to}.`;
+}
+const pawns=v=>Math.abs(v)>=10000?(v>0?'mate for White':'mate for Black'):(v/100).toFixed(2);
 function coach(){
-  clearTimeout(timer);const i=at-1,m=moves[i],box=$('coach');
+  const i=at-1,m=moves[i],box=$('coach');
   if(!m||!m.label){box.textContent=level?'Pick a move to get advice.':'Choose a coaching level.';return}
   if(!level){box.textContent='Choose a coaching level to get advice on this move.';return}
-  const key=run+level+side+i;
-  if(notes[key]){box.textContent=notes[key];return}
-  box.textContent='Your coach is thinking…';
-  timer=setTimeout(async()=>{
-    const bm=evals[i].best,alt=new Chess(fens[i]).move({from:bm.slice(0,2),to:bm.slice(2,4),promotion:bm[4]});
-    try{
-      sampler=sampler||(window.claude&&await window.claude.use('sample'));
-      if(!sampler)throw 0;
-      const r=await sampler(`You are a chess coach talking to ${AUD[level]}. The student played ${side==='w'?'White':'Black'}; address them as you. Position before the move (FEN): ${fens[i]}. ${m.color==='w'?'White':'Black'} played ${m.san}, graded ${m.label}. Engine's best move: ${alt?alt.san:bm}. Evaluation in pawns for White went from ${evals[i].cp/100} to ${evals[i+1].cp/100} (100 means forced mate). Explain what the move does, any tactic involved, and what would have been better and why. Only mention tactics you can verify from the position. Under 110 words, plain text.`,{modelTier:'default'});
-      notes[key]=r.text;
-    }catch(e){if(at-1===i)box.textContent='Coaching isn’t available right now. Check that you allowed the page to ask Claude, then pick the move again.';return}
-    if(at-1===i)coach();
-  },800);
+  const alt=evals[i].best&&new Chess(fens[i]).move(uci(evals[i].best));
+  let text=`${m.color===side?'You':'Your opponent'} played ${m.san} (${m.label}). ${describe(fens[i],m.san)}`;
+  const bad=['Good','Inaccuracy','Mistake','Blunder'].includes(m.label);
+  if(bad&&alt)text+=`\n\nBetter was ${alt.san}. ${describe(fens[i],alt.san)}`;
+  if(level==='Beginner'&&bad)text+='\n\nTip: before moving, look for every check, capture and threat.';
+  if(level==='Expert')text+=`\n\nEvaluation: ${pawns(evals[i].cp)} → ${pawns(evals[i+1].cp)}.`;
+  box.textContent=text;
 }
 $('legend').innerHTML=GRADES.map(g=>`<span><i style="background:${g[1]}">${g[2]}</i>${g[0]}</span>`).join('');
 const V={p:1,n:3,b:3,r:5,q:9,k:100};
@@ -248,24 +271,30 @@ function list(){
 }
 const STYLE={Beginner:'Very simple words, no notation-heavy lines, define any term such as pin or fork, short encouraging sentences.',Intermediate:'Normal chess vocabulary, short variations, concrete training ideas.',Expert:'Technical, dense, with variations, pawn structure, calculation depth and preparation.'};
 const reports={};
-async function report(){
+function report(){
   if(!done||!side||!level)return;
-  const key=run+level+side,box=$('report');
-  if(reports[key]){pretty(reports[key]);return}
-  box.textContent='Writing your game report…';
-  const log=moves.map((m,i)=>{let s=`${Math.floor(i/2)+1}${m.color==='w'?'.':'...'} ${m.san} ${m.label}`;
-    if(m.color===side&&['Inaccuracy','Mistake','Blunder'].includes(m.label)){const b=evals[i].best,a=new Chess(fens[i]).move({from:b.slice(0,2),to:b.slice(2,4),promotion:b[4]});if(a)s+=` (better: ${a.san})`}return s}).join('\n');
-  let text;
-  try{
-    sampler=sampler||(window.claude&&await window.claude.use('sample'));
-    const r=await sampler(`You are a chess coach writing a post-game report for the ${side==='w'?'White':'Black'} player (address them as you), who chose the ${level} level. ${STYLE[level]}\nResult and moves with engine grades:\n${log}\nPlain text, no markdown, with three short sections: What you did well; What to work on; Practice plan. Consider opening, tactics (pins, forks, batteries, hanging pieces), looking ahead and endgame, but only mention what this game actually shows. In the practice plan, say which of these puzzle categories on this site to do, and why: Hanging piece, Find the fork, Stop the fork, Mate in 1, Mate in 2. Under 250 words.`,{modelTier:'default'});
-    text=reports[key]=r.text;
-  }catch(e){text='The report isn’t available right now. Select your level again to retry.'}
-  if(key===run+level+side)pretty(text);
+  const mine=moves.map((m,i)=>({...m,i})).filter(m=>m.color===side);
+  const good=mine.filter(m=>['Brilliant','Best','Excellent','Opening'].includes(m.label)).length;
+  const bad=mine.filter(m=>['Inaccuracy','Mistake','Blunder'].includes(m.label)).sort((a,b)=>b.cpl-a.cpl);
+  const todo=new Set(),notes=bad.slice(0,3).map(({i,san,label})=>{
+    const after=fens[i+1],best=new Chess(fens[i]).move(uci(evals[i].best));
+    if(mates(new Chess(after)).length)todo.add('Stop checkmate');
+    else if(loose(after))todo.add('Save your piece');
+    if(forks(after).length)todo.add('Stop the fork');
+    if(best){
+      if(best.san.includes('#'))todo.add('Mate in 1');
+      else if(isFork(fens[i],best))todo.add('Find the fork');
+      else if(best.captured)todo.add('Hanging piece');
+    }
+    return`Move ${Math.floor(i/2)+1}, ${san} (${label}).${best?` Better was ${best.san}.`:''}`;
+  });
+  pretty(['What you did well',`${good} of your ${mine.length} moves were strong or standard opening moves.`,
+    'What to work on',...(notes.length?notes:['No inaccuracies, mistakes or blunders. Great game!']),
+    'Practice plan',todo.size?`Try these puzzles: ${[...todo].join(', ')}.`:'Try Mate in 2 to practise looking ahead.'].join('\n'));
 }
 function pretty(t){
   $('report').textContent='';
-  t.replace(/[*#]/g,'').split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
+  t.replace(/\*/g,'').split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
     const head=/^(what you did well|what to work on|practice plan):?/i.exec(l),add=(tag,x)=>{const e=document.createElement(tag);e.textContent=x;$('report').append(e)};
     if(head){add('h3',head[1]);l=l.slice(head[0].length).trim()}
     if(l)add('p',l);
@@ -450,15 +479,13 @@ async function teach(){
   const names_=tops.map(t=>new Chess(fen).move(uci(t.move)).san);
   const show_=texts=>{$('tips').textContent='';names_.forEach((n,i)=>{const d=document.createElement('div');d.className='tip';d.style.borderColor=COL[i];d.textContent=`${i+1}. ${n}\n${texts[i]||''}`;$('tips').append(d)})};
   $('cmsg').textContent=`${room.turn()==='w'?'White':'Black'} to move. Best moves:`;show_([]);
-  const key=lv+fen;
-  wait=setTimeout(async()=>{
-    try{
-      if(!memo[key]){sampler=sampler||(window.claude&&await window.claude.use('sample'));
-        const r=await sampler(`Chess position (FEN): ${fen}. Engine's top moves with continuation: ${tops.map((t,i)=>`${i+1}) ${names_[i]} [${t.line}] eval for side to move ${t.v/100}`).join('; ')}. Explain each move for ${AUD[lv]}. ${STYLE[lv]} Say what each does and how it differs from the others. Reply with exactly ${tops.length} lines, one per move, starting "1|", "2|", "3|". Plain text, only verifiable claims.`,{modelTier:'default'});
-        memo[key]=r.text.split('\n').filter(l=>/^\d\|/.test(l.trim())).map(l=>l.trim().slice(2))}
-      if(fen===room.fen()&&lv===clevel)show_(memo[key]);
-    }catch(e){if(fen===room.fen())$('cmsg').textContent='Explanations aren’t available right now. The arrows still show the best moves.'}
-  },250);
+  show_(tops.map(t=>{
+    let text=describe(fen,uci(t.move));
+    const c=new Chess(fen),line=t.line.split(' ').map(x=>(c.move(uci(x))||{}).san).filter(Boolean).join(' ');
+    if(lv!=='Beginner')text+=` Likely line: ${line}.`;
+    if(lv==='Expert')text+=` Score for the side to move: ${t.mate?'forced mate':(t.v/100).toFixed(2)}.`;
+    return text;
+  }));
 }
 const lbtns=[...document.querySelectorAll('#side button')];
 lbtns.forEach(b=>{b.setAttribute('aria-pressed',b.textContent===clevel);b.onclick=()=>{clevel=b.textContent;lbtns.forEach(x=>x.setAttribute('aria-pressed',x===b));teach()}});
@@ -539,18 +566,10 @@ function extras(n){
   else add('p','I don’t have a Lichess figure for this opening.');
 }
 function explain(seq){
-  clearTimeout(otimer);const box=$('why'),m=seq[ostep-1];
-  if(!m){box.textContent='Select Next move to see what each move does.';return}
-  const line=seq.slice(0,ostep).join(' '),lv=level||'Beginner',key=lv+line;
-  if(why[key]){box.textContent=why[key];return}
-  box.textContent=`Explaining ${m}…`;const name=OPEN[oi][0];
-  otimer=setTimeout(async()=>{
-    try{sampler=sampler||(window.claude&&await window.claude.use('sample'));
-      why[key]=(await sampler(`Chess opening: ${name}, line "${ov}". Moves so far: ${line}. Explain what the last move, ${m}, accomplishes, for ${AUD[lv]}. Under 60 words, plain text, only verifiable claims.`,{modelTier:'default'})).text;
-      if(box.dataset.key===key)box.textContent=why[key];
-    }catch(e){if(box.dataset.key===key)box.textContent='The explanation isn’t available right now.'}
-  },600);
-  box.dataset.key=key;
+  const box=$('why');
+  if(!ostep){box.textContent='Select Next move to see what each move does.';return}
+  const c=new Chess();seq.slice(0,ostep-1).forEach(s=>c.move(s));
+  box.textContent=`${seq[ostep-1]}: ${describe(c.fen(),seq[ostep-1])}`;
 }
 pickOpen(0);
 OPEN.forEach((o,i)=>{
