@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Making Chess Easy</title>
+<meta name="claude:search" content="Making Chess Easy: a chess game analyzer with puzzles, timed puzzle runs and a classroom board. Paste a PGN and the Stockfish engine grades each move, shows an evaluation bar, graph, accuracy scores and better moves. Similar to Game Review on chess sites.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#e7ecf3;--fg:#172033;--card:#fff;--line:#cbd4e1;--acc:#3346a8;--on:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101626;--fg:#e8ecf7;--card:#1a2238;--line:#313c5a;--acc:#9aabff;--on:#101626;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101626;--fg:#e8ecf7;--card:#1a2238;--line:#313c5a;--acc:#9aabff;--on:#101626;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:20px 14px;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+h1{width:100%;margin:0;font:700 34px Fraunces,Georgia,serif}
+.col{flex:1 1 320px;min-width:0;background:var(--card);border-radius:18px;padding:14px;box-shadow:0 8px 30px #17203322}
+.name{font-weight:600;font-size:17px;padding:6px 0 6px 20px}
+.wrap{display:flex;gap:6px}
+#bar{width:14px;background:#252b3d;display:flex;align-items:flex-end;border-radius:7px;overflow:hidden}
+#fill{width:100%;height:50%;background:#f7f7f2;transition:height .3s}
+.board{flex:1;display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;container-type:inline-size;border:4px solid #2b355c;border-radius:6px}
+.board div{display:grid;place-items:center;font-size:9.5cqw;line-height:1;aspect-ratio:1;position:relative;background:#eef0f6;color:#111}
+.board div.d{background:#7d8fc4}
+.board div.last{box-shadow:inset 0 0 0 4px #e8ae12}
+.board div.best{box-shadow:inset 0 0 0 4px #13a36f}
+.board .badge{position:absolute;top:0;right:0;z-index:1;width:5.6cqw;height:5.6cqw;border-radius:50%;display:grid;place-items:center;font:700 3.2cqw system-ui;color:#fff;border:1px solid #fff}
+.w{color:#fff!important;text-shadow:0 0 2px #000,0 0 2px #000}
+textarea,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+textarea{width:100%;height:100px}button{cursor:pointer}button:focus-visible{outline:2px solid var(--acc)}
+#levels{display:flex;gap:6px;margin:8px 0}#levels button{flex:1}
+#levels button[aria-pressed=true],#go{background:var(--acc);color:var(--on);font-weight:600}#go{width:100%}
+#info{font-weight:600}#coach{white-space:pre-wrap;border-left:4px solid var(--acc);padding-left:10px;margin:8px 0}
+#legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}#legend i{font-style:normal;font-weight:700;color:#fff;border-radius:9px;padding:0 5px;margin-right:4px}
+#moves{max-height:260px;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}
+#moves button{text-align:left;padding:5px 8px}#moves button.on{outline:2px solid var(--acc)}
+svg{width:100%;height:70px;background:#252b3d;display:block;border-radius:10px}
+main{max-width:1200px}
+h1{font-size:40px;color:var(--acc);letter-spacing:-.01em}
+#folder{flex:1 0 100%;background:var(--card);border-radius:18px;padding:12px;box-shadow:0 8px 30px #17203322}
+@media(min-width:1100px){#folder{flex:0 0 210px}}
+#folder summary{font:700 18px Fraunces,serif;cursor:pointer}
+#games{max-height:520px;overflow:auto}#games button{display:block;width:100%;text-align:left;margin-top:6px;font-size:13px}
+.name{background:var(--bg);border-radius:10px;padding:8px 12px;margin:6px 0 6px 20px}
+.board{border:8px solid #4a2f1d;border-radius:10px;box-shadow:0 10px 24px #0005}
+.board div{background:#f0d9b5}.board div.d{background:#a9744f}
+.board div small{position:absolute;left:2px;bottom:1px;font:600 2.3cqw Figtree,sans-serif;color:#2b1a0e}
+.board span:not(.badge){filter:drop-shadow(0 2px 1px #0006)}
+#info{font-size:17px;margin:8px 0}#coach,#report{line-height:1.65}
+#report{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;margin-top:10px}#report:empty{display:none}
+#sides{display:flex;gap:6px;margin-top:8px}#sides button{flex:1}#sides button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+#tabs{flex:0 0 100%;display:flex;gap:8px}#tabs button[aria-pressed=true]{background:var(--acc);color:var(--on);font-weight:600}
+[hidden]{display:none!important}
+.col>*{margin-bottom:12px}
+#acc{display:flex;gap:10px;flex-wrap:wrap}.card{flex:1 1 130px;background:var(--bg);border-radius:12px;padding:12px}
+.card h3{margin:0 0 8px;font-size:15px}.card p{margin:8px 0 0;font-size:13px}.card b{display:block;font:700 26px Fraunces,serif}
+#report{white-space:normal}#report h3{font:700 18px Fraunces,serif;margin:16px 0 6px;color:var(--acc)}#report h3:first-child{margin-top:0}#report p{margin:0 0 8px}
+#puzzles{flex:1 1 100%;max-width:560px;margin:auto;background:var(--card);border-radius:18px;padding:16px}
+#puzzles .board div{cursor:pointer}#puzzles p{font-weight:600;font-size:17px}#puzzles button{margin:0 6px 6px 0}
+.stage{position:relative}.stage svg{position:absolute;inset:0;height:100%;background:none;pointer-events:none;border-radius:0}
+.board .sel{box-shadow:inset 0 0 0 4px #13a36f}
+#puzzles,#classroom{flex:1 1 100%;margin:auto;background:var(--card);border-radius:18px;padding:16px}#puzzles{max-width:560px}
+#classroom{max-width:900px;display:flex;flex-wrap:wrap;gap:16px}#classroom>div{flex:1 1 300px;min-width:0}
+#side{flex:0 0 130px!important;display:flex;flex-direction:column;gap:8px}
+#classroom .board div{cursor:pointer}#cats{display:flex;flex-wrap:wrap}button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+.tip{border-left:6px solid;padding:4px 10px;margin:0 0 12px;white-space:pre-wrap}
+#openings{flex:1 1 100%;max-width:900px;margin:auto;background:var(--card);border-radius:18px;padding:16px;display:flex;flex-wrap:wrap;gap:16px}#openings>div{flex:1 1 300px;min-width:0}#openings button{margin:0 4px 6px 0}
+#openings #olist{flex:1 1 100%;max-height:300px;overflow:auto}#olist h3{margin:10px 0 6px}
+</style></head><body><main>
+<h1>♞ Making Chess Easy</h1>
+<nav id="tabs"><button aria-pressed="true">Game review</button><button aria-pressed="false">Puzzles</button><button aria-pressed="false">Classroom</button><button aria-pressed="false">Openings</button></nav>
+<details id="folder" open><summary>📁 My games</summary><div id="games"></div></details>
+<div class="col">
+<div class="name" id="top">Black</div>
+<div class="wrap"><div id="bar"><div id="fill"></div></div><div id="board" class="board"></div></div>
+<div class="name" id="bottom">White</div>
+<p><button id="prev">Previous</button> <button id="next">Next</button> <button id="flip">Flip board</button></p>
+<div id="info" aria-live="polite">Gold marks the move played. Blue marks the engine’s better move.</div>
+<div id="coach" aria-live="polite">Choose a coaching level, review a game, then pick a move to get advice.</div>
+<div id="legend"></div>
+</div>
+<div class="col">
+<textarea id="pgn" aria-label="Game PGN">1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#</textarea>
+<div id="sides" role="group" aria-label="Which player are you?"></div>
+<div id="levels" role="group" aria-label="Coaching level"><button>Beginner</button><button>Intermediate</button><button>Expert</button></div>
+<button id="go">Review game</button>
+<p id="status">Paste a game (PGN), then select Review game.</p>
+<div id="acc"></div><svg id="graph" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Evaluation graph"></svg>
+<div id="report" aria-live="polite"></div>
+<div id="moves"></div>
+</div><section id="puzzles" hidden><div id="cats"></div><p>Timed mix: <button class="t" data-s="30">30 seconds</button><button class="t" data-s="45">45 seconds</button><button class="t" data-s="60">1 minute</button></p><p id="clock"></p><p id="pmsg" aria-live="polite">Choose a puzzle category.</p><div id="pboard" class="board"></div>
+<p id="score">Solved: 0. Streak: 0.</p><button id="hint">Hint</button><button id="answer">Show answer</button><button id="pnext">Next puzzle</button></section>
+<section id="classroom" hidden><nav id="side" aria-label="Explanation level"><b>Explain for</b><button>Beginner</button><button>Intermediate</button><button>Expert</button></nav>
+<div><div class="stage"><div id="cboard" class="board"></div><svg id="arrows" viewBox="0 0 80 80"></svg></div>
+<p><button id="cundo">Undo</button> <button id="creset">Reset board</button> <button id="cflip">Flip board</button></p></div>
+<div><p id="cmsg" aria-live="polite">Move pieces for either side to explore.</p><div id="tips"></div></div></section>
+<section id="openings" hidden><div id="olist"></div>
+<div><div id="oboard" class="board"></div><p><button id="oprev">Previous</button> <button id="onext">Next move</button> <button id="oflip">Flip board</button></p><p id="oline" aria-live="polite"></p><p id="why" class="tip" aria-live="polite"></p></div>
+<div><div id="ovars"></div><div id="oinfo"></div></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),SF='https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
+const G={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'};
+let engine,listen=()=>{},fens=[new Chess().fen()],moves=[],evals=[],at=0,flipped=false;
+
+function wire(e){e.onmessage=m=>listen(typeof m==='string'?m:m.data);return e}
+function ready(e){return new Promise((ok,no)=>{const t=setTimeout(no,8000);e.onerror=no;listen=s=>{if(s==='uciok'){clearTimeout(t);ok(e)}};e.postMessage('uci')})}
+let loading;
+function load(){return engine?Promise.resolve():(loading=loading||boot().finally(()=>loading=null))}
+async function boot(){
+  try{const u=URL.createObjectURL(new Blob([`importScripts('${SF}')`],{type:'text/javascript'}));engine=await ready(wire(new Worker(u)))}
+  catch(_){
+    await new Promise((ok,no)=>{const s=document.createElement('script');s.src=SF;s.onload=ok;s.onerror=no;document.head.append(s)});
+    engine=await ready(wire(STOCKFISH()));
+  }
+}
+function analyse(fen){
+  const c=new Chess(fen),sign=c.turn()==='w'?1:-1;
+  if(c.in_checkmate())return Promise.resolve({cp:-sign*10000});
+  if(c.game_over())return Promise.resolve({cp:0});
+  return new Promise(ok=>{let cp=0;listen=s=>{
+    const m=/score (cp|mate) (-?\d+)/.exec(s);
+    if(m&&!/bound/.test(s))cp=sign*(m[1]==='cp'?+m[2]:Math.sign(m[2])*10000);
+    if(s.startsWith('bestmove'))ok({cp,best:s.split(' ')[1]});
+  };engine.postMessage('position fen '+fen);engine.postMessage('go depth 12')});
+}
+const win=cp=>1/(1+Math.exp(-0.00368208*cp));
+const GRADES=[['Brilliant','#0f9d9a','!!'],['Best','#2e7d32','★'],['Excellent','#5c9e31','!'],['Good','#6b7f73','✓'],['Inaccuracy','#a67c00','?!'],['Mistake','#d9660f','?'],['Blunder','#c62828','??'],['Opening','#8a5a2b','📖']];
+const BOOK=`King's Pawn Game|e4 e5
+Wayward Queen Attack|e4 e5 Qh5 Nc6 Bc4 g6 Qf3 Nf6
+Italian Game|e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6
+Two Knights Defense|e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5
+Ruy Lopez|e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7
+Scotch Game|e4 e5 Nf3 Nc6 d4 exd4 Nxd4
+Petrov Defense|e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4
+Philidor Defense|e4 e5 Nf3 d6 d4
+Vienna Game|e4 e5 Nc3 Nf6 f4
+Bishop's Opening|e4 e5 Bc4 Nf6 d3
+King's Gambit|e4 e5 f4 exf4 Nf3
+Sicilian Defense|e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6
+Sicilian Defense|e4 c5 Nf3 Nc6 d4 cxd4 Nxd4
+French Defense|e4 e6 d4 d5 Nc3 Nf6
+Caro-Kann Defense|e4 c6 d4 d5 Nc3 dxe4 Nxe4
+Scandinavian Defense|e4 d5 exd5 Qxd5 Nc3 Qa5
+Queen's Gambit|d4 d5 c4 e6 Nc3 Nf6
+Slav Defense|d4 d5 c4 c6 Nf3 Nf6
+London System|d4 d5 Bf4 Nf6 e3 e6 Nf3
+King's Indian Defense|d4 Nf6 c4 g6 Nc3 Bg7 e4 d6
+English Opening|c4 e5 Nc3 Nf6
+Réti Opening|Nf3 d5 g3`.split('\n').map(l=>l.split('|'));
+function opening(i){
+  const seq=moves.slice(0,i+1).map(m=>m.san.replace(/[+#]/g,'')).join(' ')+' ';
+  return BOOK.find(b=>(b[1]+' ').startsWith(seq));
+}
+let level='',notes={},timer,sampler,names={w:'White',b:'Black'},run=0;
+document.querySelectorAll('#levels button').forEach(b=>b.onclick=()=>{level=b.textContent;document.querySelectorAll('#levels button').forEach(x=>x.setAttribute('aria-pressed',x===b));coach();report()});
+const AUD={Beginner:'a 100-999 rated beginner. Use plain words, explain any chess term, focus on hanging pieces, simple tactics and opening basics',Intermediate:'a 1000-1900 rated player. Name the tactics and positional ideas, give a short line',Expert:'a 2000-3000 rated player. Be technical and concise, with concrete variations, structure and plans'};
+function coach(){
+  clearTimeout(timer);const i=at-1,m=moves[i],box=$('coach');
+  if(!m||!m.label){box.textContent=level?'Pick a move to get advice.':'Choose a coaching level.';return}
+  if(!level){box.textContent='Choose a coaching level to get advice on this move.';return}
+  const key=run+level+side+i;
+  if(notes[key]){box.textContent=notes[key];return}
+  box.textContent='Your coach is thinking…';
+  timer=setTimeout(async()=>{
+    const bm=evals[i].best,alt=new Chess(fens[i]).move({from:bm.slice(0,2),to:bm.slice(2,4),promotion:bm[4]});
+    try{
+      sampler=sampler||(window.claude&&await window.claude.use('sample'));
+      if(!sampler)throw 0;
+      const r=await sampler(`You are a chess coach talking to ${AUD[level]}. The student played ${side==='w'?'White':'Black'}; address them as you. Position before the move (FEN): ${fens[i]}. ${m.color==='w'?'White':'Black'} played ${m.san}, graded ${m.label}. Engine's best move: ${alt?alt.san:bm}. Evaluation in pawns for White went from ${evals[i].cp/100} to ${evals[i+1].cp/100} (100 means forced mate). Explain what the move does, any tactic involved, and what would have been better and why. Only mention tactics you can verify from the position. Under 110 words, plain text.`,{modelTier:'default'});
+      notes[key]=r.text;
+    }catch(e){if(at-1===i)box.textContent='Coaching isn’t available right now. Check that you allowed the page to ask Claude, then pick the move again.';return}
+    if(at-1===i)coach();
+  },800);
+}
+$('legend').innerHTML=GRADES.map(g=>`<span><i style="background:${g[1]}">${g[2]}</i>${g[0]}</span>`).join('');
+const V={p:1,n:3,b:3,r:5,q:9,k:100};
+function sacrifice(i){
+  const m=moves[i];
+  if(m.piece==='p'||m.piece==='k'||V[m.piece]-(V[m.captured]||0)<2)return false;
+  const c=new Chess(fens[i+1]);
+  return c.moves({verbose:true}).filter(x=>x.to===m.to).some(x=>{
+    if(V[x.piece]<V[m.piece])return true;
+    c.move(x);const back=c.moves({verbose:true}).some(y=>y.to===m.to);c.undo();return !back;
+  });
+}
+function grade(i){
+  const m=moves[i],s=m.color==='w'?1:-1,clamp=x=>Math.max(-1000,Math.min(1000,x));
+  const before=win(s*evals[i].cp),after=win(s*evals[i+1].cp),loss=Math.max(0,before-after);
+  const best=m.from+m.to+(m.promotion||'')===evals[i].best;
+  m.cpl=best?0:Math.max(0,s*(clamp(evals[i].cp)-clamp(evals[i+1].cp)));
+  m.acc=best?100:100*Math.exp(-Math.max(7*loss,m.cpl/260));
+  let g=1;
+  if(!best){
+    const rank=(v,t)=>2+t.filter(x=>v>=x).length;
+    g=Math.max(rank(loss,[.02,.05,.1,.2]),rank(m.cpl,[35,80,150,300]));
+    if(before>.95&&after>.95)g=Math.min(g,4);
+  }
+  if(g<=2&&after>.45&&before<.95&&sacrifice(i))g=0;
+  const book=opening(i);m.opening=book?book[0]:'';
+  if(m.opening){g=7;m.cpl=0;m.acc=100}
+  [m.label,m.color2,m.mark]=GRADES[g];
+}
+function draw(){
+  const b=new Chess(fens[at]).board(),last=moves[at-1],e=evals[at];
+  const bm=last&&!['Best','Opening','Brilliant'].includes(last.label)&&evals[at-1]?evals[at-1].best:null;
+  $('board').innerHTML='';
+  for(let i=0;i<64;i++){
+    const k=flipped?63-i:i,r=k>>3,f=k%8,sq='abcdefgh'[f]+(8-r),p=b[r][f],d=document.createElement('div');
+    if((r+f)%2)d.className='d';
+    if(last&&(sq===last.from||sq===last.to))d.classList.add('last');
+    if(bm&&(sq===bm.slice(0,2)||sq===bm.slice(2,4)))d.classList.add('best');
+    if(i%8===0||i>=56){const c=document.createElement('small');c.textContent=(i%8===0?sq[1]:'')+(i>=56?sq[0]:'');d.append(c)}
+    if(p){const s=document.createElement('span');s.textContent=G[p.type]+'\uFE0E';if(p.color==='w')s.className='w';d.append(s)}
+    if(last&&last.label&&sq===last.to){const t=document.createElement('span');t.className='badge';t.style.background=last.color2;t.textContent=last.mark;t.title=last.label;d.append(t)}
+    $('board').append(d);
+  }
+  $('fill').style.height=(e?win(e.cp)*100:50)+'%';
+  if(last&&last.label){
+    const better=bm?new Chess(fens[at-1]).move({from:bm.slice(0,2),to:bm.slice(2,4),promotion:bm[4]}):null;
+    const score=Math.abs(e.cp)>=10000?(e.cp>0?'White':'Black')+' is mating':(e.cp/100).toFixed(2);
+    $('info').textContent=`${last.san}: ${last.label}${last.opening?' ('+last.opening+')':''}. Evaluation: ${score}.`+(better?` Engine preferred ${better.san}.`:'');
+  }
+  $('top').textContent=names[flipped?'w':'b'];$('bottom').textContent=names[flipped?'b':'w'];
+  coach();
+  [...$('moves').children].forEach((x,i)=>x.classList.toggle('on',i===at-1));
+}
+function show(n){at=Math.max(0,Math.min(fens.length-1,n));draw()}
+let side='',cached=null,done=false;
+function pick(){
+  const t=$('pgn').value,n=c=>(new RegExp('\\['+c+' "([^"]*)"').exec(t)||[])[1]||c;
+  $('sides').innerHTML='';
+  [['w','White'],['b','Black']].forEach(([c,k])=>{const b=document.createElement('button');b.textContent=`Review ${n(k)}`;b.setAttribute('aria-pressed',side===c);b.onclick=()=>{side=c;pick();if(done){flipped=c==='b';draw();report();save()}};$('sides').append(b)});
+}
+$('pgn').oninput=()=>{side='';done=false;cached=null;$('report').textContent='';pick()};
+let saved=[];try{saved=JSON.parse(localStorage.getItem('games'))||[]}catch(e){}
+function store(){try{localStorage.setItem('games',JSON.stringify(saved))}catch(e){$('status').textContent='This browser couldn’t save your games.'}}
+function save(){
+  const pgn=$('pgn').value.trim();
+  saved=[{pgn,side,level,evals,title:`${names.w} vs ${names.b}`,date:(/\[Date "([^"]*)"/.exec(pgn)||[])[1]||new Date().toLocaleDateString()},...saved.filter(g=>g.pgn!==pgn)].slice(0,50);
+  store();list();
+}
+function list(){
+  $('games').textContent=saved.length?'':'Games you review will appear here.';
+  saved.forEach(g=>{const b=document.createElement('button');b.textContent=`${g.title} · ${g.date}`;b.onclick=()=>{
+    if($('go').disabled)return;
+    $('pgn').value=g.pgn;side=g.side;cached=g.evals;done=false;pick();
+    [...$('levels').children].find(x=>x.textContent===g.level).click();$('go').click()};$('games').append(b)});
+  if(saved.length){const c=document.createElement('button');c.textContent='Clear saved games';let sure=false;c.onclick=()=>{if(!sure){sure=true;c.textContent='Select again to delete all';return}saved=[];store();list()};$('games').append(c)}
+}
+const STYLE={Beginner:'Very simple words, no notation-heavy lines, define any term such as pin or fork, short encouraging sentences.',Intermediate:'Normal chess vocabulary, short variations, concrete training ideas.',Expert:'Technical, dense, with variations, pawn structure, calculation depth and preparation.'};
+const reports={};
+async function report(){
+  if(!done||!side||!level)return;
+  const key=run+level+side,box=$('report');
+  if(reports[key]){pretty(reports[key]);return}
+  box.textContent='Writing your game report…';
+  const log=moves.map((m,i)=>{let s=`${Math.floor(i/2)+1}${m.color==='w'?'.':'...'} ${m.san} ${m.label}`;
+    if(m.color===side&&['Inaccuracy','Mistake','Blunder'].includes(m.label)){const b=evals[i].best,a=new Chess(fens[i]).move({from:b.slice(0,2),to:b.slice(2,4),promotion:b[4]});if(a)s+=` (better: ${a.san})`}return s}).join('\n');
+  let text;
+  try{
+    sampler=sampler||(window.claude&&await window.claude.use('sample'));
+    const r=await sampler(`You are a chess coach writing a post-game report for the ${side==='w'?'White':'Black'} player (address them as you), who chose the ${level} level. ${STYLE[level]}\nResult and moves with engine grades:\n${log}\nPlain text, no markdown, with three short sections: What you did well; What to work on; Practice plan. Consider opening, tactics (pins, forks, batteries, hanging pieces), looking ahead and endgame, but only mention what this game actually shows. In the practice plan, say which of these puzzle categories on this site to do, and why: Hanging piece, Find the fork, Stop the fork, Mate in 1, Mate in 2. Under 250 words.`,{modelTier:'default'});
+    text=reports[key]=r.text;
+  }catch(e){text='The report isn’t available right now. Select your level again to retry.'}
+  if(key===run+level+side)pretty(text);
+}
+function pretty(t){
+  $('report').textContent='';
+  t.replace(/[*#]/g,'').split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
+    const head=/^(what you did well|what to work on|practice plan):?/i.exec(l),add=(tag,x)=>{const e=document.createElement(tag);e.textContent=x;$('report').append(e)};
+    if(head){add('h3',head[1]);l=l.slice(head[0].length).trim()}
+    if(l)add('p',l);
+  });
+}
+function paint(id,fen,flip,sel,marks,tap){
+  const c=new Chess(fen),b=c.board(),el=$(id);el.textContent='';
+  for(let i=0;i<64;i++){
+    const k=flip?63-i:i,r=k>>3,f=k%8,sq='abcdefgh'[f]+(8-r),p=b[r][f],d=document.createElement('div');
+    if((r+f)%2)d.className='d';if(marks.includes(sq))d.classList.add('last');if(sq===sel)d.classList.add('sel');
+    if(i%8===0||i>=56){const s=document.createElement('small');s.textContent=(i%8===0?sq[1]:'')+(i>=56?sq[0]:'');d.append(s)}
+    if(p){const s=document.createElement('span');s.textContent=G[p.type]+'\uFE0E';if(p.color==='w')s.className='w';d.append(s)}
+    d.onclick=()=>tap(sq,p,c.turn());el.append(d);
+  }
+}
+const uci=m=>({from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]});
+function search(fen,n,limit='depth 11',live){
+  return new Promise(ok=>{const r=[];listen=s=>{
+    const m=/multipv (\d) score (cp|mate) (-?\d+).* pv (.+)/.exec(s);
+    if(m)r[m[1]-1]={v:m[2]==='cp'?+m[3]:(m[3]>0?10000:-10000),mate:m[2]==='mate'?+m[3]:0,move:m[4].split(' ')[0],line:m[4].split(' ').slice(0,4).join(' ')};
+    if(m&&live)live(r.filter(Boolean));
+    if(s.startsWith('bestmove')){engine.postMessage('setoption name MultiPV value 1');ok(r)}
+  };engine.postMessage('setoption name MultiPV value '+n);engine.postMessage('position fen '+fen);engine.postMessage('go '+limit)});
+}
+const swap=fen=>{const p=fen.split(' ');p[1]=p[1]==='w'?'b':'w';p[3]='-';return p.join(' ')};
+function recaptured(c,x){c.move(x);const y=c.moves({verbose:true}).some(z=>z.to===x.to);c.undo();return y}
+function isFork(fen,m){
+  const c=new Chess(fen);c.move(m);
+  const takers=c.moves({verbose:true}).filter(x=>x.to===m.to);
+  if(takers.some(x=>V[x.piece]<V[m.piece]||!recaptured(c,x)))return false;
+  const mine=new Chess(swap(c.fen()));
+  return mine.moves({square:m.to,verbose:true}).filter(x=>x.captured&&(x.captured==='k'||V[x.captured]>V[m.piece]||(V[x.captured]>=3&&!recaptured(mine,x)))).length>=2;
+}
+const forks=fen=>new Chess(fen).moves({verbose:true}).filter(m=>isFork(fen,m));
+const mates=c=>c.moves().filter(s=>{c.move(s);const y=c.in_checkmate();c.undo();return y});
+function forcesMate(fen,m){
+  const c=new Chess(fen);c.move(m);const r=c.moves();
+  return r.length>0&&r.every(x=>{c.move(x);const y=mates(c).length>0;c.undo();return y});
+}
+const ENDS=[['RPPP','qp'],['qp','RPPP'],['RP','r'],['PP','p'],['Q','rp'],['BPP','np'],['RPP','rp']];
+function endgame(){
+  for(;;){
+    const e=ENDS[Math.random()*ENDS.length|0],c=new Chess();c.clear();
+    const ok=['K','k',...e[0].toUpperCase(),...e[1].toLowerCase()].every(p=>{
+      for(let i=0;i<50;i++){const r=p.toLowerCase()==='p'?2+(Math.random()*6|0):1+(Math.random()*8|0),sq='abcdefgh'[Math.random()*8|0]+r;
+        if(!c.get(sq))return c.put({type:p.toLowerCase(),color:p===p.toUpperCase()?'w':'b'},sq)}});
+    const fen=c.fen().split(' ')[0]+(Math.random()<.5?' w':' b')+' - - 0 1',g=new Chess(fen);
+    if(ok&&!g.game_over()&&!new Chess(swap(fen)).in_check())return fen;
+  }
+}
+const ENDCATS=['Win the endgame','Hold a worse endgame'],DEF=['Stop checkmate','Save your piece'];
+const CATS={
+  'Stop checkmate':c=>!c.in_check()&&mates(new Chess(swap(c.fen()))).length?c.moves({verbose:true}):[],
+  'Save your piece':c=>!c.in_check()&&CATS['Hanging piece'](new Chess(swap(c.fen()))).length?c.moves({verbose:true}):[],
+  'Win the endgame':0,'Hold a worse endgame':0,
+  'Hanging piece':c=>c.moves({verbose:true}).filter(m=>m.captured&&V[m.captured]>=3&&!recaptured(c,m)),
+  'Find the fork':c=>forks(c.fen()),
+  'Stop the fork':c=>!c.in_check()&&forks(swap(c.fen())).length?c.moves({verbose:true}):[],
+  'Mate in 1':c=>c.moves({verbose:true}).filter(m=>mates(c).includes(m.san)),
+  'Mate in 2':c=>mates(c).length?[]:c.moves({verbose:true}).filter(m=>/\+/.test(m.san))
+};
+let cat='',puz=null,from='',busy=false,solved=0,streak=0;
+function holds(fen,m){const c=new Chess(fen);if(!c.move(m))return false;return !mates(c).length&&!CATS['Hanging piece'](c).length}
+async function generate(name,stop=()=>false){
+  if(ENDCATS.includes(name)){
+    for(let n=0;n<150&&!stop();n++){
+      const fen=endgame(),r=await search(fen,2,'depth 10');
+      if(r[1]&&(name===ENDCATS[0]?r[0].v>=250&&r[1].v<=80:r[0].v>=-120&&r[0].v<=120&&r[1].v<=-300))return{fen,best:r[0].move};
+    }
+    return null;
+  }
+  for(let n=0;n<60&&!stop();n++){
+    const c=new Chess();
+    for(let ply=0;ply<80&&!c.game_over();ply++){
+      const all=c.moves({verbose:true});
+      if(ply>7&&Math.random()<(name.startsWith('Mate')?.6:.25)){
+        await new Promise(r=>setTimeout(r));
+        const found=CATS[name](c),fen=c.fen();
+        if(found.length){
+          if(DEF.includes(name)){const[r]=await search(fen,1);if(r&&r.v>-150&&holds(fen,uci(r.move)))return{fen,best:r.move}}
+          else if(name==='Mate in 1')return{fen,best:found[0].from+found[0].to};
+          if(name==='Mate in 2'){const m=found.find(x=>forcesMate(fen,x));if(m)return{fen,best:m.from+m.to+(m.promotion||'')}}
+          else{const[r]=await search(fen,1),b=r&&uci(r.move);
+            if(b&&(name==='Stop the fork'?r.v>-80&&r.v<300&&safe(fen,b):r.v>=200&&found.some(x=>x.from===b.from&&x.to===b.to)))return{fen,best:r.move}}
+        }
+      }
+      const caps=all.filter(m=>m.captured),pool=caps.length&&Math.random()<.5?caps:all,m=pool[Math.random()*pool.length|0];
+      c.move(m);
+    }
+  }
+  return null;
+}
+function safe(fen,m){const c=new Chess(fen);if(!c.move(m))return false;return !forks(c.fen()).length&&!CATS['Hanging piece'](c).length}
+function pdraw(marks=[]){paint('pboard',puz.fen,puz.flip,from,marks,tap)}
+function tap(sq,p,turn){
+  if(puz.done)return;
+  if(p&&p.color===turn){from=sq;pdraw();return}
+  if(!from)return;
+  const c=new Chess(puz.fen),m=c.move({from,to:sq,promotion:puz.best[4]||'q'});from='';
+  if(!m){pdraw();return}
+  const two=cat==='Mate in 2'&&!puz.step;
+  const right=c.in_checkmate()||(two?forcesMate(puz.fen,m):DEF.includes(cat)?holds(puz.fen,m):cat==='Stop the fork'?safe(puz.fen,m)||m.from+m.to===puz.best.slice(0,4):!cat.startsWith('Mate')&&m.from+m.to===puz.best.slice(0,4));
+  if(!right){streak=0;puz.helped=true;pdraw();$('pmsg').textContent=`${m.san} doesn’t solve it. Try again.`}
+  else if(two&&!c.in_checkmate()){c.move(c.moves()[0]);puz.step=1;puz.fen=c.fen();puz.best=(x=>x.from+x.to)(c.moves({verbose:true}).find(x=>mates(c).includes(x.san)));pdraw();$('pmsg').textContent=`${m.san} is right. Now give checkmate.`}
+  else{puz.fen=c.fen();puz.done=true;if(!puz.helped){solved++;streak++}
+    if(timed){timed.score++;setTimeout(advance,500)}pdraw([m.from,m.to]);$('pmsg').textContent=`Correct! ${m.san} solves it.`}
+  $('score').textContent=`Solved: ${solved}. Streak: ${streak}.`;
+}
+async function nextPuzzle(){
+  if(!cat||busy||timed)return;
+  if($('go').disabled){$('pmsg').textContent='The engine is busy. Try again in a moment.';return}
+  busy=true;$('go').disabled=true;puz=null;from='';$('pboard').textContent='';$('pmsg').textContent=`Finding a “${cat}” puzzle…`;
+  try{await load();const found=await generate(cat,()=>timed);if(timed){busy=false;$('go').disabled=false;return}puz=found;if(!puz)throw 0;puz.flip=puz.fen.split(' ')[1]==='b';pdraw();$('pmsg').textContent=`${cat}: ${puz.flip?'Black':'White'} to move.`}
+  catch(e){engine=null;$('pmsg').textContent='The puzzle didn’t load. Select Next puzzle to try again.'}
+  busy=false;$('go').disabled=false;
+}
+Object.keys(CATS).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>{if(busy||timed)return;cat=k;[...$('cats').children].forEach(x=>x.setAttribute('aria-pressed',x===b));nextPuzzle()};$('cats').append(b)});
+$('pnext').onclick=()=>{if(timed){advance();return}if(puz&&!puz.done)streak=0;nextPuzzle()};
+$('hint').onclick=()=>{if(!timed&&puz&&!puz.done){puz.helped=true;pdraw([puz.best.slice(0,2)])}};
+$('answer').onclick=()=>{if(!timed&&puz&&!puz.done){const c=new Chess(puz.fen),m=c.move(uci(puz.best));puz.done=true;streak=0;puz.fen=c.fen();from='';pdraw([m.from,m.to]);$('pmsg').textContent=`The answer was ${m.san}.`}};
+
+let timed=null;
+const best=s=>{try{return +localStorage.getItem('best'+s)||0}catch(e){return 0}};
+function advance(){
+  const t=timed;if(!t)return;from='';
+  puz=t.queue.shift()||null;
+  if(puz){cat=puz.cat;puz.flip=puz.fen.split(' ')[1]==='b';pdraw();$('pmsg').textContent=`${cat}: ${puz.flip?'Black':'White'} to move.`}
+  else{$('pboard').textContent='';$('pmsg').textContent='Loading the next puzzle. The clock is paused.'}
+  fill();
+}
+async function fill(){
+  const t=timed;if(!t||busy||$('go').disabled)return;
+  busy=true;$('go').disabled=true;
+  try{await load();
+    while(timed===t&&t.queue.length<3){
+      const names=Object.keys(CATS),k=names[Math.random()*names.length|0];cat=puz?puz.cat:k;
+      const p=await generate(k,()=>timed!==t);
+      if(p){t.queue.push({...p,cat:k});if(!puz)advance()}
+    }
+  }catch(e){engine=null;timed=null;$('pmsg').textContent='The engine didn’t load. Start the timer again.'}
+  busy=false;$('go').disabled=false;
+  if(timed&&timed!==t)fill();
+}
+document.querySelectorAll('.t').forEach(b=>b.onclick=()=>{
+  if(timed)return;
+  const s=+b.dataset.s,t=timed={left:s,score:0,queue:[]};puz=null;advance();
+  $('clock').textContent=`Get ready. Best for ${s} seconds: ${best(s)}.`;
+  if($('go').disabled&&!busy)$('pmsg').textContent='The engine is busy. The run starts shortly.';
+  const tick=setInterval(()=>{
+    if(timed!==t){clearInterval(tick);return}
+    if(!puz){fill();return}
+    t.left-=.25;$('clock').textContent=`${Math.ceil(t.left)} seconds left. Solved: ${t.score}. Best: ${best(s)}.`;
+    if(t.left<=0){clearInterval(tick);timed=null;puz.done=true;const record=t.score>best(s);
+      if(record){try{localStorage.setItem('best'+s,t.score)}catch(e){}}
+      $('clock').textContent=`Time’s up. You solved ${t.score}.${record?' New high score!':` Best: ${best(s)}.`}`;$('pmsg').textContent='Choose a timer to play again.';cat=''}
+  },250);
+});
+const room=new Chess(),COL=['#13a36f','#2769d8','#e07b12'],memo={};
+let clevel='Beginner',csel='',cflip=false,tops=[],wait,rsearch=false;
+function rdraw(){paint('cboard',room.fen(),cflip,csel,[],(sq,p,turn)=>{
+  if(p&&p.color===turn){csel=sq;rdraw();return}
+  const m=csel&&room.move({from:csel,to:sq,promotion:'q'});csel='';rdraw();if(m)teach();
+})}
+function arrows(){
+  const xy=s=>{let x=s.charCodeAt(0)-97,y=8-s[1];if(cflip){x=7-x;y=7-y}return[x*10+5,y*10+5]};
+  $('arrows').innerHTML=tops.map((t,i)=>{const[a,b]=xy(t.move),[c,d]=xy(t.move.slice(2)),q=Math.atan2(d-b,c-a),p=(l,o)=>`${c-l*Math.cos(q+o)},${d-l*Math.sin(q+o)}`;
+    return`<g opacity="${.85-i*.15}" stroke="${COL[i]}" fill="${COL[i]}"><line x1="${a}" y1="${b}" x2="${c-3*Math.cos(q)}" y2="${d-3*Math.sin(q)}" stroke-width="${2.2-i*.5}"/><polygon stroke="none" points="${c},${d} ${p(4,.6)} ${p(4,-.6)}"/></g>`}).reverse().join('');
+}
+async function teach(){
+  clearTimeout(wait);tops=[];arrows();$('tips').textContent='';
+  if(room.game_over()){$('cmsg').textContent='The game is over. Undo or reset to continue.';return}
+  if($('go').disabled){if(rsearch)engine.postMessage('stop');$('cmsg').textContent='Waiting for the engine…';wait=setTimeout(teach,100);return}
+  const fen=room.fen(),lv=clevel;$('go').disabled=true;$('cmsg').textContent='Finding the best moves…';
+  try{await load();let r=memo['s'+fen];
+    if(!r){rsearch=true;const stop=setTimeout(()=>engine.postMessage('stop'),600);
+      r=await search(fen,3,'depth 9',x=>{if(fen===room.fen()){tops=x;arrows()}});clearTimeout(stop);rsearch=false;
+      if(fen===room.fen())memo['s'+fen]=r}
+    $('go').disabled=false;
+    if(fen!==room.fen())return teach();
+    tops=r.filter(Boolean);arrows();
+  }catch(e){$('go').disabled=false;rsearch=false;engine=null;$('cmsg').textContent='The engine didn’t load. Reset the board to try again.';return}
+  const names_=tops.map(t=>new Chess(fen).move(uci(t.move)).san);
+  const show_=texts=>{$('tips').textContent='';names_.forEach((n,i)=>{const d=document.createElement('div');d.className='tip';d.style.borderColor=COL[i];d.textContent=`${i+1}. ${n}\n${texts[i]||''}`;$('tips').append(d)})};
+  $('cmsg').textContent=`${room.turn()==='w'?'White':'Black'} to move. Best moves:`;show_([]);
+  const key=lv+fen;
+  wait=setTimeout(async()=>{
+    try{
+      if(!memo[key]){sampler=sampler||(window.claude&&await window.claude.use('sample'));
+        const r=await sampler(`Chess position (FEN): ${fen}. Engine's top moves with continuation: ${tops.map((t,i)=>`${i+1}) ${names_[i]} [${t.line}] eval for side to move ${t.v/100}`).join('; ')}. Explain each move for ${AUD[lv]}. ${STYLE[lv]} Say what each does and how it differs from the others. Reply with exactly ${tops.length} lines, one per move, starting "1|", "2|", "3|". Plain text, only verifiable claims.`,{modelTier:'default'});
+        memo[key]=r.text.split('\n').filter(l=>/^\d\|/.test(l.trim())).map(l=>l.trim().slice(2))}
+      if(fen===room.fen()&&lv===clevel)show_(memo[key]);
+    }catch(e){if(fen===room.fen())$('cmsg').textContent='Explanations aren’t available right now. The arrows still show the best moves.'}
+  },250);
+}
+const lbtns=[...document.querySelectorAll('#side button')];
+lbtns.forEach(b=>{b.setAttribute('aria-pressed',b.textContent===clevel);b.onclick=()=>{clevel=b.textContent;lbtns.forEach(x=>x.setAttribute('aria-pressed',x===b));teach()}});
+$('cundo').onclick=()=>{room.undo();csel='';rdraw();teach()};
+$('creset').onclick=()=>{room.reset();csel='';rdraw();teach()};
+$('cflip').onclick=()=>{cflip=!cflip;rdraw();arrows()};
+document.querySelectorAll('#tabs button').forEach((t,n)=>t.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach((x,i)=>x.setAttribute('aria-pressed',i===n));
+  document.querySelectorAll('main>.col,#folder').forEach(x=>x.hidden=n!==0);$('puzzles').hidden=n!==1;$('classroom').hidden=n!==2;$('openings').hidden=n!==3;
+  if(n===3)odraw();
+  if(n===2){rdraw();teach()}
+});
+pick();list();
+$('go').onclick=async()=>{
+  const game=new Chess();
+  if(!game.load_pgn($('pgn').value.trim(),{sloppy:true})||!game.history().length){$('status').textContent='That PGN couldn’t be read. Paste the move list again.';return}
+  if(!level){$('status').textContent='Choose Beginner, Intermediate or Expert first.';return}
+  if(!side){$('status').textContent='Choose which player to review first.';return}
+  $('go').disabled=true;run++;done=false;$('report').textContent='';
+  const head=game.header();
+  const nm=(n,e,d)=>(n&&n!=='?'?n:d)+(+e?` (${e})`:'');
+  names={w:nm(head.White,head.WhiteElo,'White'),b:nm(head.Black,head.BlackElo,'Black')};
+  const replay=new Chess(head.FEN||undefined);
+  moves=game.history({verbose:true});fens=[replay.fen()];
+  moves.forEach(m=>{replay.move(m.san);fens.push(replay.fen())});
+  evals=[];at=0;$('moves').innerHTML=$('acc').textContent=$('graph').innerHTML='';draw();
+  try{
+    const old=cached&&cached.length===fens.length?cached:null;
+    if(!old){$('status').textContent='Loading Stockfish…';await load()}
+    if(old)evals=old;else for(let i=0;i<fens.length;i++){$('status').textContent=`Analyzing position ${i+1} of ${fens.length}…`;await new Promise(r=>setTimeout(r,30));evals[i]=await analyse(fens[i])}
+    moves.forEach((m,i)=>{grade(i);const x=document.createElement('button');x.textContent=`${Math.floor(i/2)+1}${i%2?'…':'.'} ${m.san} `;const t=document.createElement('b');t.textContent=m.label;t.style.color=m.color2;x.append(t);x.onclick=()=>show(i+1);$('moves').append(x)});
+    const side_=c=>{const a=moves.filter(m=>m.color===c);if(!a.length)return{};
+      const mean=a.reduce((s,m)=>s+m.acc,0)/a.length,harm=a.length/a.reduce((s,m)=>s+1/Math.max(10,m.acc),0),acpl=a.reduce((s,m)=>s+m.cpl,0)/a.length;
+      const elo=Math.max(100,Math.min(2800,Math.round(3000*Math.exp(-acpl/90)/50)*50));
+      return{acc:((mean+harm)/2).toFixed(1)+'%',elo}};
+    $('acc').textContent='';
+    ['w','b'].forEach(c=>{const s=side_(c),card=document.createElement('div');card.className='card';
+      const add=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;card.append(e);return e};
+      add('h3',names[c]);if(s.acc){add('p','Accuracy');add('b',s.acc);add('p','Estimated rating');add('b',s.elo)}$('acc').append(card)});
+    const pts=evals.map((e,i)=>`${i*100/(evals.length-1)},${100-win(e.cp)*100}`).join(' ');
+    $('graph').innerHTML=`<polygon points="0,100 ${pts} 100,100" fill="#f4f4ee"/>`;
+    $('status').textContent='Review complete.';done=true;flipped=side==='b';show(1);save();report();
+  }catch(err){engine=null;$('status').textContent='The engine didn’t load. Check your connection and try again.'}
+  $('go').disabled=false;
+};
+$('prev').onclick=()=>show(at-1);$('next').onclick=()=>show(at+1);
+$('flip').onclick=()=>{flipped=!flipped;draw()};
+onkeydown=e=>{if(e.target.id==='pgn')return;if(e.key==='ArrowLeft')show(at-1);if(e.key==='ArrowRight')show(at+1)};
+draw();
+const OPEN=[["Italian Game", "w", "Develop fast, aim at f7 and castle early.", "White builds a centre with c3 and d4, or plays slowly with d3 and regroups a knight.", "Develop the bishop and knight, castle, and hit back with ...d5 when ready.", {"Giuoco Piano": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O", "Two Knights": "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5 Bb5+ c6"}, "White: 1. e4"], ["Ruy Lopez", "w", "Pressure the knight that defends e5.", "Keep long-term central pressure, then play c3 and d4.", "...a6 and ...b5 push the bishop back and gain queenside space.", {"Closed": "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6", "Berlin": "e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 d4 Nd6"}, "White: 1. e4"], ["Scotch Game", "w", "Challenge the centre at once and open lines for the bishops and queen.", "Use the extra space and develop quickly.", "Take on d4, then hit e4 with ...Nf6 or the knight with ...Bc5.", {"Main line": "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nc3 Bb4"}, "White: 1. e4"], ["Vienna Game", "w", "A flexible start that prepares an early f4.", "Keep the f-pawn free to break and open the f-file.", "Meet f4 with ...d5.", {"Main line": "e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4"}, "White: 1. e4"], ["Queen's Gambit", "w", "Trade a wing pawn for control of the centre.", "Develop, pressure d5 and use the c-file.", "Support d5 with ...e6 or ...c6, then break with ...c5.", {"Declined": "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O", "Accepted": "d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5"}, "White: 1. d4"], ["London System", "w", "A solid setup you can play against most replies.", "Bishop to f4 before e3, build the c3-d4-e3 triangle, then use e5.", "Strike with ...c5 and ...Qb6 to target b2.", {"Main setup": "d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2 e6 Ngf3", "Early ...Qb6": "d4 d5 Bf4 c5 e3 Nc6 c3 Qb6 Qb3 c4 Qc2"}, "White: 1. d4"], ["Catalan Opening", "w", "Queen's Gambit pressure with a bishop on g2.", "Press the long diagonal and the queenside.", "Take on c4 or support d5 with ...c6, then free your game with ...c5.", {"Main line": "d4 Nf6 c4 e6 g3 d5 Bg2 Be7 Nf3 O-O"}, "White: 1. d4"], ["Colle System", "w", "A quiet, solid setup aiming for e4.", "Castle, play Nbd2, then break with e4.", "Play ...c5 and watch the e4 break, or develop the bishop to f5 or g4 early.", {"Main line": "d4 d5 Nf3 Nf6 e3 e6 Bd3 c5 c3 Nc6"}, "White: 1. d4"], ["Sicilian Defense", "b", "Fight for d4 with a side pawn and get an unbalanced game.", "Black uses the half-open c-file; White usually attacks on the kingside.", "White can avoid heavy theory with the Alapin (c3).", {"Najdorf": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6", "Dragon": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6", "Alapin": "e4 c5 c3 d5 exd5 Qxd5 d4 Nf6"}, "Black: against 1. e4"], ["French Defense", "b", "Challenge e4 with a sturdy pawn chain.", "Attack White’s centre with ...c5 and free the light-squared bishop.", "Gain space with e5 and attack on the kingside.", {"Advance": "e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6", "Exchange": "e4 e6 d4 d5 exd5 exd5 Nf3 Nf6"}, "Black: against 1. e4"], ["Caro-Kann Defense", "b", "Support ...d5 while keeping the light-squared bishop free.", "A sound structure that does well in endgames.", "Take space with the Advance, or play actively with the Panov (c4).", {"Classical": "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6", "Advance": "e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5"}, "Black: against 1. e4"], ["Scandinavian Defense", "b", "Challenge e4 immediately.", "Put the queen somewhere safe, then play ...c6 and ...Bf5.", "Develop with Nc3 to gain time on the queen.", {"Main line": "e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6"}, "Black: against 1. e4"], ["Alekhine's Defense", "b", "Tempt White's pawns forward, then attack them.", "Undermine the centre with ...d6 and ...c5.", "Hold a modest centre with Nf3 and Be2 and don't overextend.", {"Main line": "e4 Nf6 e5 Nd5 d4 d6 Nf3 Bg4"}, "Black: against 1. e4"], ["King's Indian Defense", "b", "Let White take the centre, then attack it.", "Castle early, strike with ...e5 and push ...f5 toward White’s king.", "Gain queenside space with d5, b4 and c5.", {"Classical": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5", "Sämisch": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f3 O-O Be3 e5"}, "Black: against 1. d4"], ["Nimzo-Indian Defense", "b", "Pin the knight to fight for e4.", "Often give up the bishop to double White's pawns.", "Play e3 or Qc2 and make use of your two bishops.", {"Main line": "d4 Nf6 c4 e6 Nc3 Bb4 e3 O-O Bd3 d5"}, "Black: against 1. d4"], ["Slav Defense", "b", "Defend d5 solidly and keep the light-squared bishop free.", "Develop the bishop before playing ...e6.", "Press b7 with Qb3 or trade on d5.", {"Main line": "d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5"}, "Black: against 1. d4"], ["Grünfeld Defense", "b", "Let White build a centre, then strike it.", "Attack d4 with ...c5 and the g7 bishop.", "Support d4 well and advance when it is safe.", {"Main line": "d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7"}, "Black: against 1. d4"], ["Dutch Defense", "b", "Fight for e4 from move one.", "Attack on the kingside after castling.", "Fianchetto with g3 and break with c4 and d5 or e4.", {"Main line": "d4 f5 g3 Nf6 Bg2 e6 Nf3 Be7"}, "Black: against 1. d4"], ["Réti Opening", "w", "A flexible start that delays the centre pawns.", "Pressure d5 from the flank.", "Take space in the centre and support it.", {"Main line": "Nf3 d5 c4 e6 g3 Nf6 Bg2"}, "Unconventional: White"], ["English Opening", "w", "Control d5 from the side.", "Fianchetto and expand on the queenside.", "Claim the centre with ...e5 or ...c5.", {"Main line": "c4 e5 Nc3 Nf6 Nf3 Nc6 g3"}, "Unconventional: White"], ["Bird's Opening", "w", "A Dutch Defense with an extra move, fighting for e5.", "Aim pieces at e5 and attack the kingside.", "Develop calmly, or try the sharp 1...e5 gambit.", {"Main line": "f4 d5 Nf3 Nf6 e3 g6"}, "Unconventional: White"], ["Larsen's Opening", "w", "Aim the b2 bishop at the centre.", "Pressure e5, often with Bb5.", "Take the centre with ...e5 and ...d5.", {"Main line": "b3 e5 Bb2 Nc6 e3 d5"}, "Unconventional: White"], ["Polish Opening", "w", "Grab queenside space early.", "Trade a wing pawn for a central one.", "Play ...e5 and take on b4.", {"Main line": "b4 e5 Bb2 Bxb4 Bxe5 Nf6"}, "Unconventional: White"], ["Wayward Queen Attack", "w", "Threaten a quick mate on f7.", "It wins fast only if Black misses the threat.", "Defend e5 with ...Nc6, block with ...g6, then develop with tempo against the queen.", {"Correct defence": "e4 e5 Qh5 Nc6 Bc4 g6 Qf3 Nf6 Ne2 Bg7", "The trap to avoid": "e4 e5 Qh5 Nc6 Bc4 Nf6 Qxf7#"}, "Unconventional: White"], ["Modern and Pirc", "b", "Flexible setups against almost anything.", "Let White advance, then counter with ...e5 or ...c5.", "Develop naturally and keep the centre protected.", {"Main line": "e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7"}, "Unconventional: Black"], ["Owen's Defense", "b", "Target e4 from a distance.", "Strike with ...c5.", "Build the centre and defend e4 with Bd3.", {"Main line": "e4 b6 d4 Bb7 Bd3 e6"}, "Unconventional: Black"], ["Nimzowitsch Defense", "b", "Invite White to take the centre.", "Pressure d4.", "Take space and support d4.", {"Main line": "e4 Nc6 d4 d5 e5 Bf5"}, "Unconventional: Black"], ["St. George Defense", "b", "A quirky flank plan, used by Tony Miles to beat Karpov.", "Play ...b5 and ...Bb7 to hit e4.", "Develop quickly and hold the centre.", {"Main line": "e4 a6 d4 b5 Nf3 Bb7"}, "Unconventional: Black"], ["King's Gambit", "w", "Give up the f-pawn to rip open the centre.", "Play d4 and attack down the f-file.", "Return the pawn with ...d5 when useful, or defend it with ...g5.", {"Main line": "e4 e5 f4 exf4 Nf3 g5"}, "Gambits: White"], ["Evans Gambit", "w", "Offer the b-pawn to build a big centre.", "Gain time on the bishop, then push d4.", "Retreat the bishop sensibly and give the pawn back if needed.", {"Main line": "e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4"}, "Gambits: White"], ["Smith-Morra Gambit", "w", "Give a pawn against the Sicilian for activity.", "Put rooks on the c and d files.", "Develop safely, or decline with ...Nf6.", {"Main line": "e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 d6"}, "Gambits: White"], ["Danish Gambit", "w", "Give up to two pawns to aim both bishops at the king.", "Attack before Black finishes developing.", "Return material with ...d5.", {"Main line": "e4 e5 d4 exd4 c3 dxc3 Bc4 cxb2 Bxb2"}, "Gambits: White"], ["Fried Liver Attack", "w", "Sacrifice a knight to drag out Black's king.", "Pile pressure on the pinned d5 knight.", "Play 5...Na5 instead of taking on d5.", {"Main line": "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7 Qf3+ Ke6"}, "Gambits: White"], ["Stafford Gambit", "b", "A trappy blitz gambit from the Petrov.", "Quick bishops aimed at f2.", "Play d3 and Be2 and stay careful.", {"Main line": "e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6"}, "Gambits: Black"], ["Englund Gambit", "b", "Dubious, but full of tricks.", "Win the e5 pawn back with the queen.", "Develop with care; after Bf4 Qb4+, block with Bd2.", {"Main line": "d4 e5 dxe5 Nc6 Nf3 Qe7"}, "Gambits: Black"], ["Benko Gambit", "b", "Give a pawn for lasting queenside pressure.", "Use the open a and b files.", "Return the pawn or decline with Nf3.", {"Main line": "d4 Nf6 c4 c5 d5 b5 cxb5 a6"}, "Gambits: Black"], ["Budapest Gambit", "b", "Hit the centre at once for easy development.", "Regain the pawn on e5.", "Develop and give the pawn back for a better position.", {"Main line": "d4 Nf6 c4 e5 dxe5 Ng4 Nf3 Nc6"}, "Gambits: Black"], ["Albin Countergambit", "b", "Wedge a pawn on d4 to cramp White.", "Support d4 and castle long.", "Fianchetto with g3 and surround the d4 pawn.", {"Main line": "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6"}, "Gambits: Black"]];
+let oi=0,ov='',ostep=0,oflip=false;
+function odraw(){
+  const[name,side,goal,idea,stop,vars]=OPEN[oi],seq=vars[ov].split(' '),c=new Chess();let last;
+  seq.slice(0,ostep).forEach(s=>last=c.move(s));
+  paint('oboard',c.fen(),oflip,'',last?[last.from,last.to]:[],()=>{});
+  $('oline').textContent=seq.map((s,i)=>(i%2?'':i/2+1+'. ')+(i===ostep-1?`[${s}]`:s)).join(' ');
+  const press=(id,keys,label,on,go)=>{$(id).textContent='';keys.forEach(k=>{const b=document.createElement('button');b.textContent=label(k);b.setAttribute('aria-pressed',on(k));b.onclick=()=>{go(k);odraw()};$(id).append(b)})};
+  document.querySelectorAll('#olist button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===oi));
+  press('ovars',Object.keys(vars),k=>k,k=>k===ov,k=>{ov=k;ostep=0});
+  $('oinfo').textContent='';
+  [[`${name}, played by ${side==='w'?'White':'Black'}`,''],['Goal',goal],['Ideas and strategy',idea],['How to stop it',stop]].forEach(([t,x])=>{const a=document.createElement('h3'),p=document.createElement('p');a.textContent=t;p.textContent=x;$('oinfo').append(a,p)});
+  extras(name);explain(seq);
+}
+function pickOpen(k){oi=k;ov=Object.keys(OPEN[k][5])[0];ostep=0;oflip=OPEN[k][1]==='b'}
+const STATS={"Italian Game": [50, 4, 46], "Ruy Lopez": [51, 4, 45], "Scotch Game": [52, 4, 44], "Vienna Game": [51, 4, 45], "King's Gambit": [51, 3, 46], "Danish Gambit": [54, 3, 43], "Fried Liver Attack": [63, 3, 34], "Evans Gambit": [53, 3, 44], "Caro-Kann Defense": [48, 4, 48], "Sicilian Defense": [49, 4, 47], "French Defense": [48, 4, 48], "Scandinavian Defense": [48, 4, 48], "Modern and Pirc": [49, 4, 47], "Alekhine's Defense": [48, 4, 48], "Queen's Gambit": [52, 4, 44], "London System": [51, 5, 45], "Catalan Opening": [52, 5, 44], "English Opening": [51, 4, 45], "Réti Opening": [53, 4, 43], "Bird's Opening": [51, 4, 46], "Slav Defense": [51, 5, 45], "Nimzo-Indian Defense": [49, 4, 47], "King's Indian Defense": [48, 4, 47], "Grünfeld Defense": [46, 5, 49], "Dutch Defense": [50, 4, 46], "Englund Gambit": [49, 3, 48]},ALL={"Polish Opening": 53.2, "Larsen's Opening": 51.6, "Stafford Gambit": 47.9},EASY=["Italian Game", "London System", "Colle System", "Scandinavian Defense", "Wayward Queen Attack", "Danish Gambit", "Stafford Gambit", "Englund Gambit"],HARD=["Ruy Lopez", "Sicilian Defense", "King's Indian Defense", "Nimzo-Indian Defense", "Grünfeld Defense", "Catalan Opening", "Dutch Defense", "Benko Gambit"],VIDEO={"Italian Game": "qUews8fEGkc", "Ruy Lopez": "xD0iTgHMQVQ", "London System": "49H728S_VjM", "Sicilian Defense": "qM4e7g2RukI", "King's Indian Defense": "kK0cq6UBt1Y", "Réti Opening": "TGiv_JQtrHQ", "King's Gambit": "S2hd1UxEAvo", "Stafford Gambit": "XkB4IVNaZWw", "Evans Gambit": "-BtExQvYc5g", "Smith-Morra Gambit": "3zRrvOzcx10", "Danish Gambit": "Nd7ZiSvdwN8", "Fried Liver Attack": "GPOLvCvtzuQ", "Englund Gambit": "w7r5mP6rw1w", "Budapest Gambit": "vSnN50aP3p4", "Albin Countergambit": "WU9ai7VYylk", "French Defense": "5pec-u6PSvA", "Caro-Kann Defense": "ebfzL_GwiIE", "Scandinavian Defense": "sKoBj-kL0hg", "Alekhine's Defense": "IeH0zBjncNU", "Nimzo-Indian Defense": "pBpEFAz5Afw", "Slav Defense": "VnILGpernbA", "Grünfeld Defense": "QdUKFEH58GE", "Dutch Defense": "rXHnS9Dgo3c"};
+[["Italian Game", "Black plays ...Be7", "e4 e5 Nf3 Nc6 Bc4 Be7 d4 d6"], ["Ruy Lopez", "White trades on c6", "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 O-O f6"], ["Scotch Game", "White trades knights", "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 bxc6 e5 Qe7"], ["Vienna Game", "Black takes on f4", "e4 e5 Nc3 Nf6 f4 exf4 e5 Ng8"], ["Queen's Gambit", "Black plays ...c6", "d4 d5 c4 c6 Nf3 Nf6"], ["London System", "Black copies with ...Bf5", "d4 d5 Bf4 Bf5 e3 e6 c4"], ["Wayward Queen Attack", "Black plays ...d6", "e4 e5 Qh5 Nc6 Bc4 g6 Qf3 Qf6"], ["Sicilian Defense", "White plays 2.Nc3", "e4 c5 Nc3 Nc6 g3 g6"], ["French Defense", "White plays 3.Nc3", "e4 e6 d4 d5 Nc3 Bb4 e5 c5"], ["Caro-Kann Defense", "White trades on d5", "e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6"], ["King's Indian Defense", "White fianchettoes", "d4 Nf6 c4 g6 g3 Bg7 Bg2 O-O"], ["Catalan Opening", "Black takes on c4", "d4 Nf6 c4 e6 g3 d5 Bg2 dxc4 Nf3 a6"], ["Colle System", "Black plays ...Bf5", "d4 d5 Nf3 Nf6 e3 Bf5 Bd3 Bxd3 Qxd3"], ["Scandinavian Defense", "White pushes e5", "e4 d5 e5 Bf5 d4 e6"], ["Scandinavian Defense", "Black plays 2...Nf6", "e4 d5 exd5 Nf6 d4 Nxd5"], ["Alekhine's Defense", "White plays Nc3", "e4 Nf6 Nc3 d5 e5 Nfd7"], ["Nimzo-Indian Defense", "White plays Qc2", "d4 Nf6 c4 e6 Nc3 Bb4 Qc2 O-O a3 Bxc3+ Qxc3"], ["Slav Defense", "White trades on d5", "d4 d5 c4 c6 cxd5 cxd5 Nc3 Nf6"], ["Grünfeld Defense", "White plays Nf3 and Qb3", "d4 Nf6 c4 g6 Nc3 d5 Nf3 Bg7 Qb3 dxc4 Qxc4 O-O"], ["Dutch Defense", "White plays 2.Bg5", "d4 f5 Bg5 h6 Bh4 g5 Bg3 Nf6"], ["Réti Opening", "Black pushes ...d4", "Nf3 d5 c4 d4 g3 Nc6"], ["English Opening", "Black plays ...c5", "c4 c5 Nf3 Nc6 Nc3 g6"], ["Bird's Opening", "Black gambits with ...e5", "f4 e5 fxe5 d6 exd6 Bxd6 Nf3"], ["Larsen's Opening", "Black plays ...d5", "b3 d5 Bb2 c5 e3 Nc6"], ["Polish Opening", "Black plays ...d5", "b4 d5 Bb2 Bf5 e3 e6"], ["Modern and Pirc", "The Modern move order", "e4 g6 d4 Bg7 Nc3 d6"], ["Owen's Defense", "White plays Nc3", "e4 b6 d4 Bb7 Nc3 e6 Nf3 Bb4"], ["Nimzowitsch Defense", "White plays Nf3", "e4 Nc6 Nf3 d6 d4 Nf6"], ["St. George Defense", "White plays c4", "e4 a6 d4 b5 c4 Bb7"], ["King's Gambit", "Black declines", "e4 e5 f4 Bc5 Nf3 d6"], ["Evans Gambit", "Black declines", "e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bb6"], ["Smith-Morra Gambit", "Black declines", "e4 c5 d4 cxd4 c3 Nf6 e5 Nd5"], ["Danish Gambit", "Black returns a pawn", "e4 e5 d4 exd4 c3 d5 exd5 Qxd5"], ["Fried Liver Attack", "Black plays 5...Na5", "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5"], ["Stafford Gambit", "White declines 3.Nxe5", "e4 e5 Nf3 Nf6 Nc3 Nc6"], ["Englund Gambit", "White declines", "d4 e5 d5 Bc5"], ["Benko Gambit", "White declines", "d4 Nf6 c4 c5 d5 b5 Nf3 g6"], ["Budapest Gambit", "White plays Bf4", "d4 Nf6 c4 e5 dxe5 Ng4 Bf4 Nc6 Nf3 Bb4+"], ["Albin Countergambit", "The trap after 4.e3", "d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3"]].forEach(([n,k,m])=>{OPEN.find(o=>o[0]===n)[5]['What if: '+k]=m});
+const diff=n=>EASY.includes(n)?'Easy':HARD.includes(n)?'Hard':'Medium';
+const DIFF={Easy:'a short time to learn the ideas and theory',Medium:'real effort, with a fair amount of theory',Hard:'a long time, with many variations and lots of theory'};
+let otimer;const why={};
+function extras(n){
+  const box=$('oinfo'),add=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;box.append(e);return e};
+  box.children[0].after(Object.assign(document.createElement('p'),{textContent:`Difficulty: ${diff(n)}. Takes ${DIFF[diff(n)]}.`}));
+  add('h3','Video');const a=add('a',VIDEO[n]?'Watch the video lesson':'Search YouTube for a lesson');
+  a.href=VIDEO[n]?'https://www.youtube.com/watch?v='+VIDEO[n]:'https://www.youtube.com/results?search_query='+encodeURIComponent(n+' chess opening explained');a.target='_blank';a.rel='noopener';
+  add('h3','Win rates on Lichess');const s=STATS[n];
+  if(s){add('p',`White wins ${s[0]}%. Draws ${s[1]}%. Black wins ${s[2]}%.`);add('small','Players rated 1600–1999, September 2026, main opening position. Figures from chessvia.ai, using the Lichess database.')}
+  else if(ALL[n])add('p',`White scores ${ALL[n]}% (a draw counts as half), all ratings, according to chessvia.ai’s Lichess figures.`);
+  else add('p','I don’t have a Lichess figure for this opening.');
+}
+function explain(seq){
+  clearTimeout(otimer);const box=$('why'),m=seq[ostep-1];
+  if(!m){box.textContent='Select Next move to see what each move does.';return}
+  const line=seq.slice(0,ostep).join(' '),lv=level||'Beginner',key=lv+line;
+  if(why[key]){box.textContent=why[key];return}
+  box.textContent=`Explaining ${m}…`;const name=OPEN[oi][0];
+  otimer=setTimeout(async()=>{
+    try{sampler=sampler||(window.claude&&await window.claude.use('sample'));
+      why[key]=(await sampler(`Chess opening: ${name}, line "${ov}". Moves so far: ${line}. Explain what the last move, ${m}, accomplishes, for ${AUD[lv]}. Under 60 words, plain text, only verifiable claims.`,{modelTier:'default'})).text;
+      if(box.dataset.key===key)box.textContent=why[key];
+    }catch(e){if(box.dataset.key===key)box.textContent='The explanation isn’t available right now.'}
+  },600);
+  box.dataset.key=key;
+}
+pickOpen(0);
+OPEN.forEach((o,i)=>{
+  if(!i||OPEN[i-1][6]!==o[6]){const t=document.createElement('h3');t.textContent=o[6];$('olist').append(t)}
+  const b=document.createElement('button');b.textContent=`${o[0]} (${diff(o[0])})`;b.dataset.i=i;b.onclick=()=>{pickOpen(i);odraw();$('oboard').scrollIntoView({block:'nearest'})};$('olist').append(b);
+});
+$('oprev').onclick=()=>{ostep=Math.max(0,ostep-1);odraw()};
+$('onext').onclick=()=>{ostep=Math.min(OPEN[oi][5][ov].split(' ').length,ostep+1);odraw()};
+$('oflip').onclick=()=>{oflip=!oflip;odraw()};
+load().catch(()=>{});
+</script></body></html>
