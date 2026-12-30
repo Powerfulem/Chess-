@@ -46,7 +46,7 @@ h1{font-size:40px;color:var(--acc);letter-spacing:-.01em}
 #info{font-size:17px;margin:8px 0}#coach,#report{line-height:1.65}
 #report{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;margin-top:10px}#report:empty{display:none}
 #sides{display:flex;gap:6px;margin-top:8px}#sides button{flex:1}#sides button[aria-pressed=true]{background:var(--acc);color:var(--on)}
-#tabs{flex:0 0 100%;display:flex;gap:8px}#tabs button[aria-pressed=true]{background:var(--acc);color:var(--on);font-weight:600}
+#tabs{flex:0 0 100%;display:flex;gap:8px;flex-wrap:wrap}#tabs button[aria-pressed=true]{background:var(--acc);color:var(--on);font-weight:600}
 [hidden]{display:none!important}
 .col>*{margin-bottom:12px}
 #acc{display:flex;gap:10px;flex-wrap:wrap}.card{flex:1 1 130px;background:var(--bg);border-radius:12px;padding:12px}
@@ -56,16 +56,28 @@ h1{font-size:40px;color:var(--acc);letter-spacing:-.01em}
 #puzzles .board div{cursor:pointer}#puzzles p{font-weight:600;font-size:17px}#puzzles button{margin:0 6px 6px 0}
 .stage{position:relative}.stage svg{position:absolute;inset:0;height:100%;background:none;pointer-events:none;border-radius:0}
 .board .sel{box-shadow:inset 0 0 0 4px #13a36f}
-#puzzles,#classroom{flex:1 1 100%;margin:auto;background:var(--card);border-radius:18px;padding:16px}#puzzles{max-width:560px}
-#classroom{max-width:900px;display:flex;flex-wrap:wrap;gap:16px}#classroom>div{flex:1 1 300px;min-width:0}
+#puzzles,#classroom,#bots{flex:1 1 100%;margin:auto;background:var(--card);border-radius:18px;padding:16px}#puzzles{max-width:560px}
+#classroom,#bots{max-width:1000px;display:flex;flex-wrap:wrap;gap:16px}#classroom>div,#bots>div{flex:1 1 300px;min-width:0}
 #side{flex:0 0 130px!important;display:flex;flex-direction:column;gap:8px}
-#classroom .board div{cursor:pointer}#cats{display:flex;flex-wrap:wrap}button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+#classroom .board div,#bots .board div{cursor:pointer}#cats{display:flex;flex-wrap:wrap}button[aria-pressed=true]{background:var(--acc);color:var(--on)}
 .tip{border-left:6px solid;padding:4px 10px;margin:0 0 12px;white-space:pre-wrap}
 #openings{flex:1 1 100%;max-width:900px;margin:auto;background:var(--card);border-radius:18px;padding:16px;display:flex;flex-wrap:wrap;gap:16px}#openings>div{flex:1 1 300px;min-width:0}#openings button{margin:0 4px 6px 0}
 #openings #olist{flex:1 1 100%;max-height:300px;overflow:auto}#olist h3{margin:10px 0 6px}
+/* Bot Arena Styles */
+#bot-list{flex:1 1 100%!important;display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;max-height:220px;overflow:auto;padding-bottom:6px}
+.bot-card{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.bot-card[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.bot-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;background:#2b355c;color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.bot-meta b{display:block;font-size:14px;line-height:1.2}
+.bot-meta span{font-size:12px;opacity:.85}
+#bchat{max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);margin-top:10px}
+#bchat p{margin:6px 0;font-size:14px}
+#bchat-head{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+#bstatus{font-weight:600;margin:8px 0}
+#bdesc{font-size:13px;opacity:.9;margin:4px 0 10px}
 </style></head><body><main>
 <h1>♞ Making Chess Easy</h1>
-<nav id="tabs"><button aria-pressed="true">Game review</button><button aria-pressed="false">Puzzles</button><button aria-pressed="false">Classroom</button><button aria-pressed="false">Openings</button></nav>
+<nav id="tabs"><button aria-pressed="true">Game review</button><button aria-pressed="false">Puzzles</button><button aria-pressed="false">Classroom</button><button aria-pressed="false">Openings</button><button aria-pressed="false">Play Bots</button></nav>
 <details id="folder" open><summary>📁 My games</summary><div id="games"></div></details>
 <div class="col">
 <div class="name" id="top">Black</div>
@@ -94,6 +106,19 @@ h1{font-size:40px;color:var(--acc);letter-spacing:-.01em}
 <section id="openings" hidden><div id="olist"></div>
 <div><div id="oboard" class="board"></div><p><button id="oprev">Previous</button> <button id="onext">Next move</button> <button id="oflip">Flip board</button></p><p id="oline" aria-live="polite"></p><p id="why" class="tip" aria-live="polite"></p></div>
 <div><div id="ovars"></div><div id="oinfo"></div></div></section>
+<section id="bots" hidden>
+  <div id="bot-list" role="group" aria-label="Choose a fighter bot"></div>
+  <div>
+    <div id="bboard" class="board"></div>
+    <p><button id="bnew">New game</button> <button id="bside">Play as Black</button> <button id="bflip">Flip board</button></p>
+    <p id="bstatus" aria-live="polite">Select a fighter to start.</p>
+  </div>
+  <div>
+    <h3 id="btitle" style="margin:0"></h3>
+    <p id="bdesc"></p>
+    <div id="bchat" role="log" aria-live="polite"></div>
+  </div>
+</section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script>
@@ -494,9 +519,10 @@ $('creset').onclick=()=>{room.reset();csel='';rdraw();teach()};
 $('cflip').onclick=()=>{cflip=!cflip;rdraw();arrows()};
 document.querySelectorAll('#tabs button').forEach((t,n)=>t.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach((x,i)=>x.setAttribute('aria-pressed',i===n));
-  document.querySelectorAll('main>.col,#folder').forEach(x=>x.hidden=n!==0);$('puzzles').hidden=n!==1;$('classroom').hidden=n!==2;$('openings').hidden=n!==3;
+  document.querySelectorAll('main>.col,#folder').forEach(x=>x.hidden=n!==0);$('puzzles').hidden=n!==1;$('classroom').hidden=n!==2;$('openings').hidden=n!==3;$('bots').hidden=n!==4;
   if(n===3)odraw();
   if(n===2){rdraw();teach()}
+  if(n===4)bdraw();
 });
 pick();list();
 $('go').onclick=async()=>{
@@ -579,5 +605,286 @@ OPEN.forEach((o,i)=>{
 $('oprev').onclick=()=>{ostep=Math.max(0,ostep-1);odraw()};
 $('onext').onclick=()=>{ostep=Math.min(OPEN[oi][5][ov].split(' ').length,ostep+1);odraw()};
 $('oflip').onclick=()=>{oflip=!oflip;odraw()};
+
+// ==================== UFC FIGHTER CHESS BOTS ====================
+const BW=["aggression","kingSafety","pieceActivity","spaceControl","tacticalComplexity","materialGreed","endgameFocus","openingBookPriority","randomness"];
+const bp=(name,archetype,description,white,black,w,elo,lines,image)=>({
+  name,archetype,description,elo,lines,image,
+  openings:{white,black},
+  weights:Object.fromEntries(BW.map((k,i)=>[k,w[i]])),
+});
+const bc=(start,capture,check,win,loss)=>({start,capture,check,win,loss});
+
+const UFC_BOT_PROFILES={
+  georges_st_pierre:bp("Georges St-Pierre","The Endgame Technician",
+    "Disciplined, textbook, and completely balanced. Plays the objective best move.",
+    ["Ruy Lopez"],["Queen's Gambit Declined"],
+    [.7,.9,.88,.88,.65,.85,.98,.95,.02],900,
+    bc("I have done my homework. Have you?","A small but measurable improvement.","Check, as calculated.","An excellent lesson for you.","Impressive. I must study this."),
+    "/images/georges-st-pierre.jpg"),
+  khabib_nurmagomedov:bp("Khabib Nurmagomedov","The Positional Grinder",
+    "Restrictive, suffocating, and relentless. Slowly takes away your squares until you collapse.",
+    ["Queen's Gambit Declined","Catalan Opening"],["Nimzo-Indian Defense"],
+    [.65,.92,.82,.98,.35,.85,.95,.9,.05],850,
+    bc("Enjoy your space while you have it.","One less piece to help you.","Check. Nowhere comfortable to go.","The squares ran out.","Respect. You escaped."),
+    "/images/khabib-nurmagomedov.jpg"),
+  ilia_topuria:bp("Ilia Topuria","The Pressure Fighter",
+    "Takes the center immediately, develops fast, and relentlessly hunts your king.",
+    ["Italian Game"],["Sicilian Najdorf","Sicilian Classical"],
+    [.92,.7,.95,.9,.8,.65,.7,.85,.12],800,
+    bc("Hope your king likes attention.","Too easy.","Run, king, run.","You couldn't handle the pressure.","Fair enough. Rematch?"),
+    "/images/ilia-topuria.jpg"),
+  tom_aspinall:bp("Tom Aspinall","The Speed-First Finisher",
+    "Blistering pace and textbook fundamentals combined with heavyweight finishing power.",
+    ["Scotch Game","Queen's Gambit"],["Scandinavian Defense (Modern)","Petroff Defense"],
+    [.88,.8,.96,.82,.78,.75,.75,.88,.1],750,
+    bc("Lace up, this'll be quick.","Lovely. Next!","Check. Keep up.","Done before the kettle boiled.","Fair play, you were sharper."),
+    "/images/tom-aspinall.jpg"),
+  israel_adesanya:bp("Israel Adesanya","The Creative Sniper",
+    "Long-range and deceptive. Controls the center from afar with fianchettoed bishops.",
+    ["Reti Opening","English Opening"],["Modern Defense","Grunfeld Defense"],
+    [.6,.85,.88,.65,.82,.75,.8,.8,.18],700,
+    bc("Watch the long diagonals. Or don't.","Sniped from across the room.","Check, with style.","Game over.","Plot twist. Nicely done."),
+    "/images/israel-adesanya.jpg"),
+  alex_pereira:bp("Alex Pereira","The Calm Counterpuncher",
+    "Patient, minimal wasted movement, and lethal the second you leave something undefended.",
+    ["London System"],["Caro-Kann Defense"],
+    [.55,.9,.7,.65,.75,.8,.75,.85,.1],650,
+    bc("Take your time. Chama.","You left that there.","Check.","One mistake was enough.","Good game."),
+    "/images/alex-pereira.jpg"),
+  anderson_silva:bp("Anderson Silva","The Unorthodox Tactician",
+    "Flashy, unpredictable, and bait-heavy. Lures you forward before punishing overextension.",
+    ["Bird's Opening","King's Indian Attack"],["Pirc Defense","Alekhine's Defense"],
+    [.7,.6,.85,.5,.98,.55,.7,.4,.35],600,
+    bc("Come closer. It's perfectly safe.","Did you think that was free?","Surprise. Check.","Right into the trap.","You didn't take the bait."),
+    "/images/anderson-silva.jpg"),
+  conor_mcgregor:bp("Conor McGregor","The Blitzing Sniper",
+    "Explosive early-game aggression designed to knock you out in the first 15 moves.",
+    ["Vienna Gambit","Evans Gambit"],["King's Indian Defense","Benko Gambit"],
+    [.98,.55,.95,.8,.92,.45,.5,.9,.22],550,
+    bc("I give you fifteen moves, tops.","Gorgeous! Frame that one!","Wake up, that's check!","Told you. Early night!","Lucky! Rematch me."),
+    "/images/conor-mcgregor.jpg"),
+  charles_oliveira:bp("Charles Oliveira","The Scrappy Escape Artist",
+    "Dangerous from a losing position. Trades material freely for active mating threats.",
+    ["Smith-Morra Gambit","Scotch Gambit"],["Traxler Counterattack","Sicilian Dragon"],
+    [.95,.4,.95,.65,.95,.2,.55,.75,.25],500,
+    bc("Take my pawns. I dare you.","A little something back!","Still dangerous! Check!","Never count me out.","I'll get up again."),
+    "/images/charles-oliveira.jpg"),
+  sean_strickland:bp("Sean Strickland","The Jab-and-Parry Grinder",
+    "Unbreakable, repetitive, and frustrating. Walks straight at you behind a rock-solid shell.",
+    ["Colle System","French Defense (Exchange Variation)"],["Berlin Defense","Slav Defense"],
+    [.45,.98,.65,.75,.2,.88,.92,.9,.08],450,
+    bc("Nothing fancy. All day.","Took it. Still walking forward.","Check. Again, probably.","Boring works.","Huh. You got through the shell."),
+    "/images/sean-strickland.jpg"),
+  justin_gaethje:bp("Justin Gaethje","The Wild Brawler",
+    "Pure chaos. Avoids quiet games and creates messy, high-risk complications.",
+    ["King's Gambit","Danish Gambit"],["Stafford Gambit","Albin Countergambit"],
+    [1,.25,.9,.6,.95,.3,.35,.7,.4],400,
+    bc("Seatbelt on? Too bad, no seats!","BOOM! Keep 'em flying!","Check! Chaos!","What a mess! I love it!","Ha! Worth it. Again!"),
+    "/images/justin-gaethje.jpg"),
+};
+
+const BOT_BOOK={
+  "London System":["d4 d5 Bf4 Nf6 e3","d4 Nf6 Bf4 g6 Nf3"],
+  "Caro-Kann Defense":["e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5"],
+  "Italian Game":["e4 e5 Nf3 Nc6 Bc4 Bc5 c3"],
+  "Sicilian Najdorf":["e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6"],
+  "Sicilian Classical":["e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6"],
+  "Vienna Gambit":["e4 e5 Nc3 Nf6 f4 d5"],
+  "Evans Gambit":["e4 e5 Nf3 Nc6 Bc4 Bc5 b4"],
+  "King's Indian Defense":["d4 Nf6 c4 g6 Nc3 Bg7 e4 d6"],
+  "Benko Gambit":["d4 Nf6 c4 c5 d5 b5"],
+  "Scotch Game":["e4 e5 Nf3 Nc6 d4 exd4 Nxd4"],
+  "Queen's Gambit":["d4 d5 c4"],
+  "Scandinavian Defense (Modern)":["e4 d5 exd5 Nf6"],
+  "Petroff Defense":["e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4"],
+  "Colle System":["d4 d5 Nf3 Nf6 e3 e6 Bd3"],
+  "French Defense (Exchange Variation)":["e4 e6 d4 d5 exd5 exd5"],
+  "Berlin Defense":["e4 e5 Nf3 Nc6 Bb5 Nf6"],
+  "Slav Defense":["d4 d5 c4 c6"],
+  "Queen's Gambit Declined":["d4 d5 c4 e6 Nc3 Nf6"],
+  "Catalan Opening":["d4 Nf6 c4 e6 g3 d5 Bg2"],
+  "Nimzo-Indian Defense":["d4 Nf6 c4 e6 Nc3 Bb4"],
+  "Bird's Opening":["f4 d5 Nf3 Nf6 e3"],
+  "King's Indian Attack":["Nf3 d5 g3 Nf6 Bg2 e6 O-O"],
+  "Pirc Defense":["e4 d6 d4 Nf6 Nc3 g6"],
+  "Alekhine's Defense":["e4 Nf6 e5 Nd5 d4 d6"],
+  "Ruy Lopez":["e4 e5 Nf3 Nc6 Bb5 a6 Ba4"],
+  "King's Gambit":["e4 e5 f4 exf4 Nf3"],
+  "Danish Gambit":["e4 e5 d4 exd4 c3"],
+  "Stafford Gambit":["e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6"],
+  "Albin Countergambit":["d4 d5 c4 e5 dxe5 d4"],
+  "Reti Opening":["Nf3 d5 c4"],
+  "English Opening":["c4 e5 Nc3"],
+  "Modern Defense":["e4 g6 d4 Bg7"],
+  "Grunfeld Defense":["d4 Nf6 c4 g6 Nc3 d5"],
+  "Smith-Morra Gambit":["e4 c5 d4 cxd4 c3"],
+  "Scotch Gambit":["e4 e5 Nf3 Nc6 d4 exd4 Bc4"],
+  "Traxler Counterattack":["e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 Bc5"],
+  "Sicilian Dragon":["e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6"],
+};
+
+const BVAL={p:100,n:320,b:330,r:500,q:900,k:0};
+const bpick=a=>a[Math.floor(Math.random()*a.length)];
+const initials=n=>n.split(' ').map(x=>x[0]).slice(0,2).join('');
+
+function makeAvatar(bot){
+  const wrap=document.createElement('div');wrap.className='bot-avatar';
+  const img=document.createElement('img');
+  img.src=bot.image;img.alt=bot.name;
+  img.style.cssText='width:100%;height:100%;border-radius:50%;object-fit:cover;display:block';
+  img.onerror=()=>{wrap.textContent=initials(bot.name)};
+  wrap.append(img);return wrap;
+}
+
+function evalMaterial(g){
+  let s=0;
+  for(const row of g.board())for(const sq of row)if(sq)s+=(sq.color==='w'?1:-1)*BVAL[sq.type];
+  return s;
+}
+
+function botBookMove(g,bot){
+  const sd=g.turn()==='w'?'white':'black';
+  const played=g.history().map(s=>s.replace(/[+#]/g,''));
+  const next=bot.openings[sd]
+    .flatMap(name=>BOT_BOOK[name]||[])
+    .map(line=>line.split(' '))
+    .filter(line=>line.length>played.length&&played.every((m,i)=>m===line[i]))
+    .map(line=>line[played.length]);
+  return next.length?bpick(next):null;
+}
+
+function chooseBotMove(g,botId){
+  const bot=UFC_BOT_PROFILES[botId],w=bot.weights;
+  const ms=g.moves({verbose:true});
+  if(!ms.length)return null;
+
+  if(Math.random()<w.openingBookPriority){
+    const san=botBookMove(g,bot);
+    const found=ms.find(m=>m.san.replace(/[+#]/g,'')===san);
+    if(found)return found;
+  }
+
+  const sign=g.turn()==='w'?1:-1;
+  const noise=w.randomness*150+(950-bot.elo)*0.6;
+  const endgame=g.board().flat().filter(s=>s&&s.type!=='p'&&s.type!=='k').length<=6;
+
+  let best=null,bestScore=-Infinity;
+  for(const move of ms){
+    g.move(move);
+    if(g.in_checkmate()){g.undo();return move}
+    let score=sign*evalMaterial(g);
+    const replies=g.moves({verbose:true});
+    const checksOnUs=replies.filter(r=>r.san.includes('+')||r.san.includes('#')).length;
+    const advance=sign*(Number(move.to[1])-Number(move.from[1]));
+    const central='cdef'.includes(move.to[0])&&'3456'.includes(move.to[1]);
+
+    score+=w.aggression*((g.in_check()?35:0)+(move.captured?20:0)+advance*5);
+    score-=w.kingSafety*checksOnUs*12;
+    if(move.flags.includes('k')||move.flags.includes('q'))score+=w.kingSafety*50;
+    if(move.piece==='k'&&!endgame)score-=w.kingSafety*30;
+    score-=w.pieceActivity*replies.length*0.5;
+    if(central)score+=w.spaceControl*20;
+    score+=w.tacticalComplexity*replies.filter(r=>r.captured).length*3;
+    if(move.captured)score+=(w.materialGreed-0.5)*BVAL[move.captured]*0.2;
+    if(endgame&&(move.piece==='k'||move.piece==='p'))score+=w.endgameFocus*25;
+    score+=(Math.random()-0.5)*noise;
+    if(g.in_draw()||g.in_stalemate())score=0;
+    g.undo();
+    if(score>bestScore){bestScore=score;best=move}
+  }
+  return best;
+}
+
+const bgame=new Chess();
+let bId='ilia_topuria',bUserSide='w',bFlip=false,bSel='',bLast=[],bThinking=false;
+
+function bSay(ev){
+  const bot=UFC_BOT_PROFILES[bId],log=$('bchat');
+  const p=document.createElement('p');
+  p.innerHTML=`<strong>${bot.name}:</strong> `;
+  p.append(bot.lines[ev]);
+  log.append(p);log.scrollTop=log.scrollHeight;
+}
+
+function bResetChat(){
+  const bot=UFC_BOT_PROFILES[bId],log=$('bchat');log.textContent='';
+  const head=document.createElement('div');head.id='bchat-head';
+  const title=document.createElement('strong');title.textContent=`${bot.name} (${bot.elo})`;
+  head.append(makeAvatar(bot),title);log.append(head);
+  $('btitle').textContent=`${bot.name} — ${bot.archetype} (${bot.elo})`;
+  $('bdesc').textContent=bot.description;
+  bSay('start');
+}
+
+function bCheckEnd(){
+  if(bgame.in_checkmate()){
+    const botWon=bgame.turn()===bUserSide;
+    $('bstatus').textContent=botWon?'Checkmate! The bot wins.':'Checkmate! You win!';
+    bSay(botWon?'win':'loss');
+    return true;
+  }
+  if(bgame.game_over()){$('bstatus').textContent='Draw / game over.';return true}
+  return false;
+}
+
+function bBotTurn(){
+  if(bgame.game_over()||bgame.turn()===bUserSide)return;
+  bThinking=true;$('bstatus').textContent=`${UFC_BOT_PROFILES[bId].name} is thinking…`;
+  setTimeout(()=>{
+    const m=chooseBotMove(bgame,bId);
+    if(m){
+      bgame.move(m);bLast=[m.from,m.to];bdraw();
+      if(!bCheckEnd()){
+        if(bgame.in_check())bSay('check');
+        else if(m.captured)bSay('capture');
+        $('bstatus').textContent='Your turn.';
+      }
+    }
+    bThinking=false;
+  },350);
+}
+
+function bdraw(){
+  paint('bboard',bgame.fen(),bFlip,bSel,bLast,(sq,p,turn)=>{
+    if(bThinking||bgame.game_over()||turn!==bUserSide)return;
+    if(p&&p.color===bUserSide){bSel=sq;bdraw();return}
+    if(!bSel)return;
+    const m=bgame.move({from:bSel,to:sq,promotion:'q'});bSel='';
+    if(!m){bdraw();return}
+    bLast=[m.from,m.to];bdraw();
+    if(!bCheckEnd())bBotTurn();
+  });
+}
+
+function bStartGame(){
+  bgame.reset();bSel='';bLast=[];bThinking=false;
+  bFlip=bUserSide==='b';
+  bResetChat();
+  $('bstatus').textContent=bUserSide==='w'?'Your turn.':'';
+  bdraw();
+  if(bUserSide==='b')bBotTurn();
+}
+
+Object.entries(UFC_BOT_PROFILES).forEach(([id,bot])=>{
+  const btn=document.createElement('button');btn.className='bot-card';
+  btn.setAttribute('aria-pressed',id===bId);
+  const meta=document.createElement('div');meta.className='bot-meta';
+  const b=document.createElement('b');b.textContent=bot.name;
+  const s=document.createElement('span');s.textContent=`Elo ${bot.elo} · ${bot.archetype.replace('The ','')}`;
+  meta.append(b,s);btn.append(makeAvatar(bot),meta);
+  btn.onclick=()=>{
+    bId=id;
+    document.querySelectorAll('.bot-card').forEach(x=>x.setAttribute('aria-pressed',x===btn));
+    bStartGame();
+  };
+  $('bot-list').append(btn);
+});
+
+$('bnew').onclick=bStartGame;
+$('bside').onclick=()=>{bUserSide=bUserSide==='w'?'b':'w';$('bside').textContent=bUserSide==='w'?'Play as Black':'Play as White';bStartGame()};
+$('bflip').onclick=()=>{bFlip=!bFlip;bdraw()};
+bStartGame();
+
 load().catch(()=>{});
 </script></body></html>
